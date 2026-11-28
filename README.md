@@ -33,7 +33,7 @@ React 19 · Hono · TypeScript · DynamoDB · Lambda · Cognito · SES · CDK
 
 The Android app is the web app itself, bundled into a Capacitor shell, so it
 has every feature the website has and talks to the same live API. Sign-in
-opens in a Chrome tab and returns to the app. Connecting Google Calendar also
+happens inside the app. Connecting Google Calendar also
 opens in Chrome; when it finishes, go back to the app.
 
 ### Easiest: download the APK

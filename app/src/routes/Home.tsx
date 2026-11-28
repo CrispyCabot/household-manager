@@ -167,7 +167,7 @@ function BoardGrid({ householdId, reorderMode }: { householdId: string; reorderM
 }
 
 export function Home({ selectedHouseholdId }: { selectedHouseholdId: string | null }) {
-  const { status, signIn } = useAuth();
+  const { status } = useAuth();
   const { data: householdsData, isLoading: householdsLoading } = useHouseholds();
   const { data: boardsData } = useBoards(selectedHouseholdId);
   const [reorderMode, setReorderMode] = useState(false);
@@ -190,9 +190,14 @@ export function Home({ selectedHouseholdId }: { selectedHouseholdId: string | nu
           <li><strong>Calendar</strong> — connect a Google Calendar to see it alongside everything else, and optionally sync tasks onto it.</li>
           <li><strong>A wall display</strong> — pair a spare screen to show the household's boards, always on, no sign-in required on the device itself.</li>
         </ul>
-        <button type="button" className="btn-primary" onClick={() => void signIn()}>
-          Sign in
-        </button>
+        <div className="gate__actions">
+          <Link to="/sign-in" className="btn-primary">
+            Sign in
+          </Link>
+          <Link to="/sign-in?mode=signup" className="btn-secondary">
+            Create an account
+          </Link>
+        </div>
         <p className="gate__footer">
           <Link to="/privacy">Privacy policy</Link>
         </p>
