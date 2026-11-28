@@ -10,13 +10,15 @@ The Android app (`app/android/`) is the same React app as the website, wrapped
 with [Capacitor](https://capacitorjs.com). **Every feature must work in both.**
 Usually that's automatic, since they share `app/src`. What needs care:
 
-- Anything that leaves the app (sign-in, Google consent, Cognito logout) goes
-  through `openExternalPage` / `browserTabNavigator` in `app/src/native.ts`,
-  never a bare `window.location.assign` to another site.
+- Sign-in is the shared in-app screen from `@chrisbridewell/auth` (built in
+  the `chrisbridewell-infrastructure` repo, `packages/auth`), so it never
+  leaves the app. Anything that does leave (Google consent) goes through
+  `openExternalPage` in `app/src/native.ts`, never a bare
+  `window.location.assign` to another site.
 - A new browser API, native capability or redirect URL needs its Android
   side too (a Capacitor plugin, a manifest entry, the app's URL scheme).
 - The API must keep accepting the app's origin (`ANDROID_APP_ORIGIN` in
-  `api/src/app.ts`), and Cognito its redirects (`nativeAppScheme`).
+  `api/src/app.ts`).
 - Task reminders go out by each person's `notifyVia` (email, app, both,
   none) from `api/src/reminder.ts`; a new kind of reminder respects it too.
   Phone notifications only exist in builds with `google-services.json`
@@ -31,6 +33,16 @@ Usually that's automatic, since they share `app/src`. What needs care:
   Older APKs still get Firebase-drawn notifications.
 - CI builds the APK on every PR; it must stay green. The phone only gets a
   change once a new APK is installed (see README).
+
+## Sign-in
+
+`app/src/auth/AuthProvider.tsx` wraps `@chrisbridewell/auth`'s
+`CognitoAuthProvider`, which signs in against the shared Cognito pool
+directly (SRP), keeps the ID token fresh, and carries over sessions from the
+old hosted UI sign-in. The package is installed from a GitHub release tarball;
+to pick up a new version, change the URL in `app/package.json` to the new
+`auth-v<version>` release and run `npm install`. The screen's colors come
+from the theme tokens, mapped onto its `--cba-*` variables in `styles.css`.
 
 ## Checks
 

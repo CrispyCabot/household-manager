@@ -23,7 +23,7 @@ if (!['apk', 'run', 'studio'].includes(action)) {
   process.exit(1);
 }
 
-const required = ['VITE_API_URL', 'VITE_COGNITO_DOMAIN', 'VITE_USER_POOL_CLIENT_ID'];
+const required = ['VITE_API_URL', 'VITE_USER_POOL_ID', 'VITE_USER_POOL_CLIENT_ID'];
 const fileText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
 const missing = required.filter((name) => !process.env[name] && !new RegExp(`^${name}=.+`, 'm').test(fileText));
 if (missing.length > 0) {

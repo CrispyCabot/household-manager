@@ -2,25 +2,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
+import '@chrisbridewell/auth/styles.css';
 import './styles.css';
 import { startAnalytics } from './analytics.js';
 import { restoreBoardCache, useBoardCacheSession } from './api/boardCache.js';
 import { useMe } from './api/queries.js';
 import { AuthProvider, useAuth } from './auth/AuthProvider.js';
-import { AppRedirects } from './components/AppRedirects.js';
 import { Masthead } from './components/Masthead.js';
 import { PhoneNotifications } from './components/PhoneNotifications.js';
 import { RequireAuth } from './components/RequireAuth.js';
 import { ScreenTracking } from './components/ScreenTracking.js';
 import { useAppTheme } from './theme/applyTheme.js';
 import { BoardPage } from './routes/BoardPage.js';
-import { Callback } from './routes/Callback.js';
 import { Dashboard } from './routes/Dashboard.js';
 import { Home } from './routes/Home.js';
 import { TaskPage } from './boards/tasks/TaskPage.js';
 import { PrivacyPage } from './routes/PrivacyPage.js';
 import { ProfilePage } from './routes/ProfilePage.js';
 import { SettingsPage } from './routes/SettingsPage.js';
+import { SignInPage } from './routes/SignInPage.js';
 import './boards/tasks/index.js';
 import './boards/checklist/index.js';
 import './boards/text/index.js';
@@ -51,15 +51,15 @@ function App() {
   // device theme (via ThemeScope) around its actual content regardless.
   const { data: me } = useMe();
   useAppTheme(me?.theme);
-  const { status, user } = useAuth();
-  useBoardCacheSession(status === 'signed-in' ? (user?.profile.sub ?? null) : null);
+  const { status, sub } = useAuth();
+  useBoardCacheSession(status === 'signed-in' ? sub : null);
 
   return (
     <Masthead selectedHouseholdId={selectedHouseholdId} onSelectHousehold={setSelectedHouseholdId}>
       <PhoneNotifications />
       <Routes>
         <Route path="/" element={<Home selectedHouseholdId={selectedHouseholdId} />} />
-        <Route path="/callback" element={<Callback />} />
+        <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route
@@ -103,7 +103,6 @@ function App() {
 createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
-      <AppRedirects />
       <ScreenTracking />
       <AuthProvider>
         <QueryClientProvider client={queryClient}>

@@ -41,7 +41,7 @@ jobs:
       contents: read
     outputs:
       api_url: ${{ steps.outputs.outputs.api_url }}
-      cognito_domain: ${{ steps.outputs.outputs.cognito_domain }}
+      user_pool_id: ${{ steps.outputs.outputs.user_pool_id }}
       client_id: ${{ steps.outputs.outputs.client_id }}
     steps:
       - name: Guard against accidental non-main deploys
@@ -75,7 +75,7 @@ jobs:
           }
           {
             echo "api_url=$(read_output ApiUrl)"
-            echo "cognito_domain=$(read_output CognitoDomain)"
+            echo "user_pool_id=$(read_output UserPoolId)"
             echo "client_id=$(read_output UserPoolClientId)"
             echo "web_bucket=$(read_output WebBucketName)"
             echo "distribution_id=$(read_output DistributionId)"
@@ -121,7 +121,7 @@ jobs:
         run: npm run build --workspace @hhm/app
         env:
           VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
-          VITE_COGNITO_DOMAIN: ${{ steps.outputs.outputs.cognito_domain }}
+          VITE_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
           VITE_USER_POOL_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
           VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || secrets.FIREBASE_WEB_API_KEY }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}
@@ -159,7 +159,7 @@ jobs:
       cancel-in-progress: true
     env:
       VITE_API_URL: ${{ needs.deploy.outputs.api_url || 'https://api.invalid' }}
-      VITE_COGNITO_DOMAIN: ${{ needs.deploy.outputs.cognito_domain || 'https://auth.invalid' }}
+      VITE_USER_POOL_ID: ${{ needs.deploy.outputs.user_pool_id || 'us-east-1_placeholder' }}
       VITE_USER_POOL_CLIENT_ID: ${{ needs.deploy.outputs.client_id || 'placeholder' }}
     steps:
       - uses: actions/checkout@v7

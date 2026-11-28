@@ -255,6 +255,31 @@ svg {
   color: var(--text);
 }
 
+.gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.gate__actions a {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.cba-root {
+  --cba-accent: var(--accent);
+  --cba-accent-ink: var(--accent-ink);
+  --cba-surface: var(--surface);
+  --cba-field: var(--surface-sunken);
+  --cba-text: var(--text);
+  --cba-muted: var(--text-soft);
+  --cba-border: var(--border);
+  --cba-danger: var(--danger);
+  --cba-radius: var(--radius);
+  --cba-font: var(--font-body);
+}
+
 .gate__footer {
   margin-top: 20px;
   font-size: 0.85rem;
