@@ -181,22 +181,19 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: printf '%s' "$GOOGLE_SERVICES_JSON" > app/android/app/google-services.json
       - name: Use the shared signing key
-        # A debug.keystore, base64-encoded, saved as the ANDROID_DEBUG_KEYSTORE
-        # repo secret. Without it each run signs with a new key, so a new APK
-        # can't install over the old one.
+        # The base64 keystore in the ANDROID_DEBUG_KEYSTORE secret, shared by every app so each APK updates the last.
         if: ${{ env.ANDROID_DEBUG_KEYSTORE != '' }}
         env:
           ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
-          mkdir -p ~/.android
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$RUNNER_TEMP/android.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/android.keystore" >> "$GITHUB_ENV"
       - run: npm run android:apk
-      - name: Diagnose signing
-        run: |
-          env | grep -i -E '^ANDROID' | cut -c1-80
-          ls -la ~/.android || true
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -E 'Alias|SHA256' || true
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/android/app/build/outputs/apk/debug/app-debug.apk | grep -E 'SHA-256|DN'
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+      - name: Check the APK is signed with the shared key
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' || needs.deploy.result == 'success' }}
+        run: scripts/verify-apk-signing.sh
 
       - if: needs.deploy.result == 'success'
         uses: actions/upload-artifact@v4
