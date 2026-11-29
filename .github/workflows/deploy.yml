@@ -191,6 +191,12 @@ jobs:
           mkdir -p ~/.android
           printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
       - run: npm run android:apk
+      - name: Diagnose signing
+        run: |
+          env | grep -i -E '^ANDROID' | cut -c1-80
+          ls -la ~/.android || true
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -E 'Alias|SHA256' || true
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/android/app/build/outputs/apk/debug/app-debug.apk | grep -E 'SHA-256|DN'
 
       - if: needs.deploy.result == 'success'
         uses: actions/upload-artifact@v4
