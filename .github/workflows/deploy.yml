@@ -191,12 +191,12 @@ jobs:
       - run: npm run android:apk
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-      - name: Check the APK is signed with the shared key
-        if: ${{ env.ANDROID_KEYSTORE_PATH != '' || needs.deploy.result == 'success' }}
-        run: scripts/verify-apk-signing.sh
 
       - if: needs.deploy.result == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: household-manager-android
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Check the APK is signed with the shared key
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' || needs.deploy.result == 'success' }}
+        run: scripts/verify-apk-signing.sh
