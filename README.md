@@ -46,10 +46,12 @@ keeping you signed in, as long as the `ANDROID_DEBUG_KEYSTORE` secret is set.
 
 #### The signing key
 
-Android only updates an app with an APK signed by the same key. CI signs with
-the debug keystore saved in the `ANDROID_DEBUG_KEYSTORE` repo secret. To make
-one, run this in Git Bash (it needs no Android tools, and saves the keystore
-where Android Studio would look for it):
+Android only updates an app with an APK signed by the same key, and never to
+a lower version code. CI signs with the keystore saved in the `ANDROID_DEBUG_KEYSTORE`
+repo secret, the same one every app uses, and sets the version code to the
+workflow run number. A deploy fails if the APK isn't signed with that key.
+
+To make the keystore once, run this in Git Bash (it needs no Android tools):
 
 ```sh
 mkdir -p ~/.android && cd ~/.android && \
@@ -59,9 +61,7 @@ rm key.pem cert.pem && base64 -w0 debug.keystore | clip
 ```
 
 That copies the keystore to the clipboard. In the repo's **Settings → Secrets
-and variables → Actions**, add `ANDROID_DEBUG_KEYSTORE` and paste. Without the
-secret, each run signs with a new key and you have to uninstall the old app
-before installing a new APK.
+and variables → Actions**, add `ANDROID_DEBUG_KEYSTORE` and paste.
 
 ### Build it yourself
 

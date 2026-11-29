@@ -33,6 +33,12 @@ Usually that's automatic, since they share `app/src`. What needs care:
   Older APKs still get Firebase-drawn notifications.
 - CI builds the APK on every PR; it must stay green. The phone only gets a
   change once a new APK is installed (see README).
+- APKs install over the last one because `app/android/app/build.gradle` signs
+  debug builds with the keystore at `ANDROID_KEYSTORE_PATH` (decoded from the
+  shared `ANDROID_DEBUG_KEYSTORE` secret) and takes `versionCode` from
+  `ANDROID_VERSION_CODE` (the run number). Dropping a key file in
+  `~/.android/debug.keystore` is not enough: the build ignored it.
+  `scripts/verify-apk-signing.sh` fails the run if the APK's signer differs.
 
 ## Sign-in
 
