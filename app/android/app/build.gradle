@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.chrisbridewell.householdmanager"
+    namespace = "dev.chrisbridewell.householdmanager"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.chrisbridewell.householdmanager"
+        applicationId "dev.chrisbridewell.householdmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger())

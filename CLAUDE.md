@@ -23,6 +23,8 @@ Usually that's automatic, since they share `app/src`. What needs care:
   none) from `api/src/reminder.ts`; a new kind of reminder respects it too.
   Phone notifications only exist in builds with `google-services.json`
   (`phoneNotificationsBuiltIn` in `app/src/push.ts`).
+  The app ID is `dev.chrisbridewell.householdmanager`. `google-services.json`
+  must hold an Android client with that package name, or the APK build fails.
 - Phones registered with `actionButtons` get data-only messages and draw the
   reminder themselves (`ReminderNotifications.java`), with Mark complete,
   Snooze and Dismiss. Mark complete calls the task route with a phone

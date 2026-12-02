@@ -1,4 +1,4 @@
-package com.chrisbridewell.householdmanager;
+package dev.chrisbridewell.householdmanager;
 
 import android.content.Context;
 import android.content.SharedPreferences;

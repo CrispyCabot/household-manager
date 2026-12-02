@@ -1,4 +1,4 @@
-package com.chrisbridewell.householdmanager;
+package dev.chrisbridewell.householdmanager;
 
 import androidx.annotation.NonNull;
 import com.capacitorjs.plugins.pushnotifications.MessagingService;
