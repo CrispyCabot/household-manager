@@ -1,4 +1,4 @@
-package com.chrisbridewell.householdmanager;
+package dev.chrisbridewell.householdmanager;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -22,8 +22,8 @@ import org.json.JSONObject;
 /** Completes a task straight from its reminder, as the signed-in member, without opening the app. Dismiss only clears the notification. */
 public class ReminderActionReceiver extends BroadcastReceiver {
 
-    static final String COMPLETE = "com.chrisbridewell.householdmanager.COMPLETE_TASK";
-    static final String DISMISS = "com.chrisbridewell.householdmanager.DISMISS_TASK";
+    static final String COMPLETE = "dev.chrisbridewell.householdmanager.COMPLETE_TASK";
+    static final String DISMISS = "dev.chrisbridewell.householdmanager.DISMISS_TASK";
 
     private static final String TAG = "ReminderAction";
     private static final int TIMEOUT_MS = 8000;

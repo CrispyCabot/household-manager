@@ -1,4 +1,4 @@
-package com.chrisbridewell.householdmanager;
+package dev.chrisbridewell.householdmanager;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;

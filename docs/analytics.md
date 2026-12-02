@@ -61,7 +61,7 @@ Open it at GA → **Admin → DebugView** (or Firebase → Analytics → DebugVi
 
 - **Android:** with the phone plugged in over USB, run
   ```sh
-  adb shell setprop debug.firebase.analytics.app com.chrisbridewell.householdmanager
+  adb shell setprop debug.firebase.analytics.app dev.chrisbridewell.householdmanager
   ```
   then force-close and reopen the app. Turn it off with
   ```sh

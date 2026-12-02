@@ -1,4 +1,4 @@
-package com.chrisbridewell.householdmanager;
+package dev.chrisbridewell.householdmanager;
 
 import android.Manifest;
 import android.app.NotificationChannel;
@@ -20,7 +20,7 @@ final class ReminderNotifications {
     private static final String OLD_SILENT_REMINDER_CHANNEL = "task-reminders";
     private static final long[] REMINDER_VIBRATION = { 0, 120, 80, 120, 80, 400 };
     private static final int SUMMARY_NOTIFICATION_ID = 1;
-    static final String SNOOZE = "com.chrisbridewell.householdmanager.SNOOZE_TASK";
+    static final String SNOOZE = "dev.chrisbridewell.householdmanager.SNOOZE_TASK";
     static final String EXTRA_NOTIFICATION_ID = "notificationId";
 
     private ReminderNotifications() {}

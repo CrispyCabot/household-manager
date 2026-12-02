@@ -95,7 +95,7 @@ setup:
 
 1. In the [Firebase console](https://console.firebase.google.com), create a
    project, then **Add app → Android** with the package
-   name `com.chrisbridewell.householdmanager`. Download `google-services.json`.
+   name `dev.chrisbridewell.householdmanager`. Download `google-services.json`.
 2. In the repo's **Settings → Secrets and variables → Actions**, add
    `GOOGLE_SERVICES_JSON` with that file's contents. CI then builds the APK with
    notifications on. For local builds, also copy the file to
