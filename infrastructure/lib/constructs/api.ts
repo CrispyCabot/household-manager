@@ -8,6 +8,18 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { fileURLToPath } from 'node:url';
+import type { RouteThrottle } from './route-throttle.js';
+
+export const API_RATE_LIMIT = 20;
+export const API_BURST_LIMIT = 40;
+
+// Unauthenticated device routes and the notify route that sends email and pushes.
+export const ROUTE_THROTTLES: readonly RouteThrottle[] = [
+  { method: apigwv2.HttpMethod.POST, path: '/v1/devices/pair', rateLimit: 1, burstLimit: 5 },
+  { method: apigwv2.HttpMethod.GET, path: '/v1/devices/pair/{code}', rateLimit: 5, burstLimit: 10 },
+  { method: apigwv2.HttpMethod.POST, path: '/v1/devices/token', rateLimit: 2, burstLimit: 5 },
+  { method: apigwv2.HttpMethod.POST, path: '/v1/households/{hid}/notify', rateLimit: 1, burstLimit: 2 },
+];
 
 export interface ApiConstructProps {
   readonly table: dynamodb.TableV2;
@@ -56,12 +68,26 @@ export class ApiConstruct extends Construct {
       });
     }
 
+    const integration = new HttpLambdaIntegration('DefaultIntegration', this.fn);
     this.httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
       ...(this.domain === undefined ? {} : { defaultDomainMapping: { domainName: this.domain } }),
       // Hono owns CORS. Deliberately NOT named 'Default' — see the
       // Poster Walls Editor api.ts comment on logical-ID collisions if this
       // needs revisiting.
-      defaultIntegration: new HttpLambdaIntegration('DefaultIntegration', this.fn),
+      defaultIntegration: integration,
     });
+
+    const stage = this.httpApi.defaultStage?.node.defaultChild as apigwv2.CfnStage;
+    stage.defaultRouteSettings = { throttlingRateLimit: API_RATE_LIMIT, throttlingBurstLimit: API_BURST_LIMIT };
+    const routeSettings: Record<string, { ThrottlingRateLimit: number; ThrottlingBurstLimit: number }> = {};
+    for (const throttle of ROUTE_THROTTLES) {
+      const [route] = this.httpApi.addRoutes({ path: throttle.path, methods: [throttle.method], integration });
+      stage.node.addDependency(route!);
+      routeSettings[`${throttle.method} ${throttle.path}`] = {
+        ThrottlingRateLimit: throttle.rateLimit,
+        ThrottlingBurstLimit: throttle.burstLimit,
+      };
+    }
+    stage.routeSettings = routeSettings;
   }
 }
