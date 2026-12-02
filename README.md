@@ -128,3 +128,9 @@ the API authenticates with ID tokens). The connector has its own public,
 PKCE-only Cognito client, `ClaudeConnectorClient` in
 `infrastructure/lib/constructs/auth.ts`, which only redirects to Claude's
 callback URLs. Nothing about it is secret, so there are no secrets to set.
+
+## Throttling
+
+API Gateway throttles the whole API to 20 requests a second (burst 40), and
+device pairing, device token exchange and household notify much lower. The
+limits are in `infrastructure/lib/constructs/api.ts`.

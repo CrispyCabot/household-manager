@@ -56,9 +56,8 @@ const deviceParams = z.object({ hid: IdSchema, did: IdSchema });
 const codeParams = z.object({ code: z.string().min(1).max(16) });
 
 // --- unauthenticated: pairing & token exchange ----------------------------
-// Rate limiting for these three lives at the HTTP API level (see
-// FEATURE_ANALYSIS.md's "Pairing flow") — nothing in this app process
-// throttles by IP.
+// Throttled per route at the HTTP API stage (ROUTE_THROTTLES in
+// infrastructure/lib/constructs/api.ts); the limits are global, not per IP.
 
 const pairRoute = createRoute({
   method: 'post',

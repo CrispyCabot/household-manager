@@ -50,6 +50,18 @@ to pick up a new version, change the URL in `app/package.json` to the new
 `auth-v<version>` release and run `npm install`. The screen's colors come
 from the theme tokens, mapped onto its `--cba-*` variables in `styles.css`.
 
+## Throttling
+
+The HTTP API stage throttles every route to 20 requests a second (burst 40),
+across all callers. `ROUTE_THROTTLES` in `infrastructure/lib/constructs/api.ts`
+adds explicit routes (same Lambda integration) with tighter limits: device
+pairing and token exchange, and `POST /v1/households/{hid}/notify`. A new
+route that sends mail or pushes, or that answers without a session, belongs
+there. A route setting only applies to an explicit route, never to the
+`$default` proxy. The limits are global, not per IP or per user. There is no
+Lambda reserved concurrency: the account's concurrency limit is 10, and
+reserving any fails the deploy.
+
 ## Checks
 
 - `npm run typecheck` — whole repo.
