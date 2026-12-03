@@ -41,6 +41,15 @@ Usually that's automatic, since they share `app/src`. What needs care:
   `ANDROID_VERSION_CODE` (the run number). Dropping a key file in
   `~/.android/debug.keystore` is not enough: the build ignored it.
   `scripts/verify-apk-signing.sh` fails the run if the APK's signer differs.
+- The same `android` job also builds the release bundle for Google Play
+  (`gradlew bundleRelease`). Release builds sign with the keystore at
+  `ANDROID_UPLOAD_KEYSTORE_PATH` (decoded from the shared `ANDROID_UPLOAD_KEYSTORE`
+  secret, alias `upload`, password in `ANDROID_UPLOAD_KEYSTORE_PASSWORD`).
+  Without that secret the job signs with a throwaway key so the release path
+  is still tested, and skips the artifact. `scripts/verify-aab-signing.sh`
+  fails the run if the bundle's signer differs. After a deploy with the real
+  key, the bundle is the `household-manager-android-bundle` artifact. Keep
+  building the debug APK too.
 
 ## Sign-in
 

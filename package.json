@@ -13,6 +13,7 @@
     "dev:app": "npm run dev --workspace @hhm/app",
     "dev": "concurrently -n api,app -c cyan,magenta \"npm:dev:api\" \"npm:dev:app\"",
     "android:apk": "node scripts/android.mjs apk",
+    "android:bundle": "node scripts/android.mjs bundle",
     "android:run": "node scripts/android.mjs run",
     "android:studio": "node scripts/android.mjs studio"
   },

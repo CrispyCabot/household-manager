@@ -74,11 +74,43 @@ aws login              # if your session has expired
 npm run dev:env        # writes app/.env.android.local from the stack outputs
 npm run android:run    # build, install and open it on the phone plugged in over USB
 npm run android:apk    # or: just build app/android/app/build/outputs/apk/debug/app-debug.apk
+npm run android:bundle # or: build the Play bundle, app/android/app/build/outputs/bundle/release/app-release.aab
 npm run android:studio # or: open the project in Android Studio
 ```
 
 Builds from the same machine reuse its debug key, so they install over each
 other without losing the sign-in.
+
+### Google Play bundle
+
+Every deploy of `main` also builds a release Android App Bundle for Google Play,
+signed with the Play upload key, and uploads it as the `household-manager-android-bundle` artifact.
+Upload its `app-release.aab` to a track in the Play Console. Google re-signs it
+with the app signing key it keeps (Play App Signing), so the upload key only
+proves the upload came from you.
+
+CI reads the upload key from two repo secrets, with the same values in every
+app's repo:
+
+- `ANDROID_UPLOAD_KEYSTORE`: the PKCS12 keystore, base64-encoded. Its key alias is `upload`.
+- `ANDROID_UPLOAD_KEYSTORE_PASSWORD`: the keystore's password, which is also the key's.
+
+To make the keystore once, run this in Git Bash; `openssl pkcs12` asks for the password:
+
+```sh
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 10000 -subj "/CN=Play upload key" && \
+openssl pkcs12 -export -in cert.pem -inkey key.pem -name upload -out play-upload.keystore && \
+rm key.pem cert.pem && base64 -w0 play-upload.keystore | clip
+```
+
+Keep `play-upload.keystore` and its password out of every repo, in a password
+manager. Without the secrets, CI signs the bundle with a throwaway key to prove
+it builds and publishes nothing. An install from Play and an APK from GitHub
+have different signers, so neither updates over the other: uninstall one before
+installing the other.
+
+`npm run android:bundle` builds a bundle locally; it is signed only when
+`ANDROID_UPLOAD_KEYSTORE_PATH` and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` are set.
 
 ### Analytics
 
