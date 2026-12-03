@@ -11,6 +11,9 @@ import type * as ses from 'aws-cdk-lib/aws-ses';
 import { Construct } from 'constructs';
 import { fileURLToPath } from 'node:url';
 
+// Two, so a Notify now press, which invokes this synchronously, still runs during the hourly sweep.
+export const REMINDER_RESERVED_CONCURRENCY = 2;
+
 export interface ReminderConstructProps {
   readonly table: dynamodb.TableV2;
   readonly emailIdentity: ses.EmailIdentity;
@@ -42,6 +45,7 @@ export class ReminderConstruct extends Construct {
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
       timeout: Duration.minutes(2),
+      reservedConcurrentExecutions: REMINDER_RESERVED_CONCURRENCY,
       logGroup,
       environment: {
         TABLE_NAME: props.table.tableName,

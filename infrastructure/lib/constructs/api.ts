@@ -12,6 +12,7 @@ import type { RouteThrottle } from './route-throttle.js';
 
 export const API_RATE_LIMIT = 20;
 export const API_BURST_LIMIT = 40;
+export const API_RESERVED_CONCURRENCY = 5;
 
 // Unauthenticated device routes and the notify route that sends email and pushes.
 export const ROUTE_THROTTLES: readonly RouteThrottle[] = [
@@ -49,6 +50,7 @@ export class ApiConstruct extends Construct {
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
       timeout: Duration.seconds(15),
+      reservedConcurrentExecutions: API_RESERVED_CONCURRENCY,
       logGroup,
       environment: {
         TABLE_NAME: props.table.tableName,
