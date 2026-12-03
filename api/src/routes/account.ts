@@ -15,13 +15,15 @@ const deleteAccountRoute = createRoute({
   security: [{ Bearer: [] }],
   responses: {
     204: { description: 'The account and its data are deleted from every app on the shared sign-in' },
+    403: { description: 'Connector tokens cannot delete accounts' },
     503: { description: 'Deletion failed; the sign-in still exists and the request can be retried' },
   },
 });
 
 export function registerAccountRoutes(app: OpenAPIHono<AuthedEnv>, db: AccountDb): void {
   app.openapi(deleteAccountRoute, async (c) => {
-    const { sub } = requireUser(c);
+    const { sub, viaConnector } = requireUser(c);
+    if (viaConnector) throw new ApiError(403, 'forbidden', 'Delete your account from the app, not through a connector');
     let deleted = false;
     try {
       const result = await db.requestAccountDeletion(sub);
