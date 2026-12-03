@@ -14,12 +14,13 @@ export const API_RATE_LIMIT = 20;
 export const API_BURST_LIMIT = 40;
 export const API_RESERVED_CONCURRENCY = 5;
 
-// Unauthenticated device routes and the notify route that sends email and pushes.
+// Unauthenticated device routes, the notify route that sends email and pushes, and account deletion.
 export const ROUTE_THROTTLES: readonly RouteThrottle[] = [
   { method: apigwv2.HttpMethod.POST, path: '/v1/devices/pair', rateLimit: 1, burstLimit: 5 },
   { method: apigwv2.HttpMethod.GET, path: '/v1/devices/pair/{code}', rateLimit: 5, burstLimit: 10 },
   { method: apigwv2.HttpMethod.POST, path: '/v1/devices/token', rateLimit: 2, burstLimit: 5 },
   { method: apigwv2.HttpMethod.POST, path: '/v1/households/{hid}/notify', rateLimit: 1, burstLimit: 2 },
+  { method: apigwv2.HttpMethod.DELETE, path: '/v1/account', rateLimit: 1, burstLimit: 2 },
 ];
 
 export interface ApiConstructProps {
@@ -49,7 +50,8 @@ export class ApiConstruct extends Construct {
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
-      timeout: Duration.seconds(15),
+      // Account deletion waits on the shared account-deletion Lambda (25 s), under API Gateway's 30 s.
+      timeout: Duration.seconds(29),
       reservedConcurrentExecutions: API_RESERVED_CONCURRENCY,
       logGroup,
       environment: {

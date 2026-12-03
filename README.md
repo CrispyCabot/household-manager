@@ -135,3 +135,11 @@ API Gateway throttles the whole API to 20 requests a second (burst 40), and
 device pairing, device token exchange and household notify much lower. The
 limits are in `infrastructure/lib/constructs/api.ts`. Lambda reserved
 concurrency is 5 for the API and 2 for the reminder Lambda (`reminder.ts`).
+
+## Account deletion
+
+People delete their account from their profile or at `/delete-account`
+(works signed out). `DELETE /v1/account` hands off to the shared
+`account-deletion` Lambda, which runs `household-manager-account-purge`
+(registered at SSM `/core/account-deletion/purgers/household-manager`) and
+then deletes the sign-in. Details are in CLAUDE.md.

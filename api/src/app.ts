@@ -6,6 +6,8 @@ import { errorHandler, notFound } from './errors.js';
 import { requireMembership } from './middleware/household.js';
 import { isMember } from './db/households.js';
 import { type MeDb, defaultMeDb, registerMeRoutes } from './routes/me.js';
+import type { AccountDb } from './routes/AccountDb.js';
+import { defaultAccountDb, registerAccountRoutes } from './routes/account.js';
 import { type HouseholdDb, defaultHouseholdDb, registerHouseholdRoutes } from './routes/households.js';
 import { type InviteDb, defaultInviteDb, registerInviteRoutes } from './routes/invites.js';
 import { type MemberDb, defaultMemberDb, registerMemberRoutes } from './routes/members.js';
@@ -35,6 +37,7 @@ export interface AppDeps {
   /** Injected in tests so `/v1/households/:hid/*` routes don't need a real table — see `isMember`. */
   checkMembership?: typeof isMember;
   meDb?: MeDb;
+  accountDb?: AccountDb;
   householdDb?: HouseholdDb;
   inviteDb?: InviteDb;
   memberDb?: MemberDb;
@@ -83,6 +86,7 @@ export function createApp(deps: AppDeps = {}): OpenAPIHono<AuthedEnv> {
   // `{param}` syntax instead. They are not interchangeable.
   app.use('/v1/me', requireAuth);
   app.use('/v1/me/*', requireAuth);
+  app.use('/v1/account', requireAuth);
   app.use('/v1/households', requireAuth);
   const checkMembership = deps.checkMembership ?? isMember;
   app.use('/v1/households/:hid', requireAuth, requireMembership(checkMembership));
@@ -94,6 +98,7 @@ export function createApp(deps: AppDeps = {}): OpenAPIHono<AuthedEnv> {
   app.use('/v1/devices/me/*', requireAuth);
 
   registerMeRoutes(app, deps.meDb ?? defaultMeDb);
+  registerAccountRoutes(app, deps.accountDb ?? defaultAccountDb);
   registerHouseholdRoutes(app, deps.householdDb ?? defaultHouseholdDb);
   registerInviteRoutes(app, deps.inviteDb ?? defaultInviteDb);
   registerMemberRoutes(app, deps.memberDb ?? defaultMemberDb);

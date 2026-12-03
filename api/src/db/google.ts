@@ -6,6 +6,7 @@ import {
   InvalidRequestException,
   PutSecretValueCommand,
   ResourceExistsException,
+  ResourceNotFoundException,
   RestoreSecretCommand,
   SecretsManagerClient,
 } from '@aws-sdk/client-secrets-manager';
@@ -150,10 +151,14 @@ export async function deleteConnection(householdId: string): Promise<boolean> {
   if (result.Item === undefined) return false;
   const { secretArn } = fromItem(result.Item);
 
+  // Immediate, not the default 30-day recovery window: a revoked OAuth grant isn't data anyone
+  // would restore, and a recoverable secret keeps billing (FEATURE_ANALYSIS.md's running-cost note).
+  // The secret goes first so a failed delete leaves the item that points at it, for a retry.
+  try {
+    await secrets().send(new DeleteSecretCommand({ SecretId: secretArn, ForceDeleteWithoutRecovery: true }));
+  } catch (err) {
+    if (!(err instanceof ResourceNotFoundException)) throw err;
+  }
   await docClient().send(new DeleteCommand({ TableName: tableName(), Key: { PK: householdPk(householdId), SK: GOOGLE_SK } }));
-  // Immediate, not the default 30-day recovery window — this is a revoked
-  // OAuth grant, not data anyone would want to restore, and leaving it
-  // recoverable just keeps billing for it (FEATURE_ANALYSIS.md's running-cost note).
-  await secrets().send(new DeleteSecretCommand({ SecretId: secretArn, ForceDeleteWithoutRecovery: true }));
   return true;
 }

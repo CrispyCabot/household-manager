@@ -1,13 +1,16 @@
 import {
-  DeleteCommand,
   GetCommand,
   QueryCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
-import { INVITE_SK_PREFIX, META, householdPk, invitePk, memberSk, userPk } from '@hhm/shared';
+import { INVITE_SK_PREFIX, MEMBER_SK_PREFIX, META, householdPk, invitePk, memberSk, userPk } from '@hhm/shared';
 import type { Household, HouseholdSummary, Member } from '@hhm/shared';
+import type { ItemKey } from './ItemKey.js';
+import { batchDelete } from './batchDelete.js';
 import { docClient, tableName } from './client.js';
+import { deleteConnection } from './google.js';
+import { queryAllPages } from './tasks.js';
 
 /** Raised when a conditional write loses — another writer got there first. */
 export class VersionConflictError extends Error {
@@ -166,40 +169,33 @@ export async function renameHousehold(
   }
 }
 
-/** Creator-only restriction is enforced by the caller (routes/households.ts), not here. */
+/**
+ * Creator-only restriction is enforced by the caller (routes/households.ts), not here.
+ * Idempotent: the members' switcher entries go last, so a retry still finds the household.
+ */
 export async function deleteHousehold(householdId: string): Promise<void> {
-  const members = await listMembers(householdId);
-  const items = await docClient().send(
-    new QueryCommand({
-      TableName: tableName(),
-      KeyConditionExpression: 'PK = :pk',
-      ExpressionAttributeValues: { ':pk': householdPk(householdId) },
-    }),
-  );
+  await deleteConnection(householdId);
+  const items = await queryAllPages({
+    TableName: tableName(),
+    KeyConditionExpression: 'PK = :pk',
+    ExpressionAttributeValues: { ':pk': householdPk(householdId) },
+  });
 
-  const itemDeletions = (items.Items ?? []).map((item) =>
-    docClient().send(new DeleteCommand({ TableName: tableName(), Key: { PK: item.PK, SK: item.SK } })),
-  );
-  const membershipDeletions = members.map((m) =>
-    docClient().send(
-      new DeleteCommand({ TableName: tableName(), Key: { PK: userPk(m.sub), SK: householdPk(householdId) } }),
-    ),
-  );
-  // Each household-side invite (SK: INVITE#<email>) has a mirror item in the
-  // invitee's own partition (PK: INVITE#<email>, SK: HH#<householdId>) — see
-  // packages/shared/src/keys.ts. Without deleting that mirror too, it
-  // outlives the household it points at and claimInvites finds a dangling
-  // reference on every future GET /v1/me for that invitee.
-  const inviteMirrorDeletions = (items.Items ?? [])
-    .filter((item) => typeof item.SK === 'string' && item.SK.startsWith(INVITE_SK_PREFIX))
-    .map((item) => {
-      const email = String(item.SK).slice(INVITE_SK_PREFIX.length);
-      return docClient().send(
-        new DeleteCommand({ TableName: tableName(), Key: { PK: invitePk(email), SK: householdPk(householdId) } }),
-      );
-    });
+  const householdKeys: ItemKey[] = [];
+  const switcherKeys: ItemKey[] = [];
+  for (const item of items) {
+    const sk = String(item.SK);
+    householdKeys.push({ PK: householdPk(householdId), SK: sk });
+    if (sk.startsWith(INVITE_SK_PREFIX)) {
+      householdKeys.push({ PK: invitePk(sk.slice(INVITE_SK_PREFIX.length)), SK: householdPk(householdId) });
+    }
+    if (sk.startsWith(MEMBER_SK_PREFIX)) {
+      switcherKeys.push({ PK: userPk(sk.slice(MEMBER_SK_PREFIX.length)), SK: householdPk(householdId) });
+    }
+  }
 
-  await Promise.all([...itemDeletions, ...membershipDeletions, ...inviteMirrorDeletions]);
+  await batchDelete(householdKeys);
+  await batchDelete(switcherKeys);
 }
 
 export async function addMember(householdId: string, sub: string, email: string): Promise<void> {

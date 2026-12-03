@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import '@chrisbridewell/auth/styles.css';
 import './styles.css';
+import { DeleteAccountRoute } from './account/DeleteAccountRoute.js';
 import { startAnalytics } from './analytics.js';
 import { restoreBoardCache, useBoardCacheSession } from './api/boardCache.js';
 import { useMe } from './api/queries.js';
@@ -61,6 +62,7 @@ function App() {
         <Route path="/" element={<Home selectedHouseholdId={selectedHouseholdId} />} />
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/delete-account" element={<DeleteAccountRoute />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route
           path="/households/:householdId/boards/:boardId"
