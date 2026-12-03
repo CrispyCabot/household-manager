@@ -133,4 +133,5 @@ callback URLs. Nothing about it is secret, so there are no secrets to set.
 
 API Gateway throttles the whole API to 20 requests a second (burst 40), and
 device pairing, device token exchange and household notify much lower. The
-limits are in `infrastructure/lib/constructs/api.ts`.
+limits are in `infrastructure/lib/constructs/api.ts`. Lambda reserved
+concurrency is 5 for the API and 2 for the reminder Lambda (`reminder.ts`).

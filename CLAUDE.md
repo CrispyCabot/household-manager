@@ -60,9 +60,15 @@ adds explicit routes (same Lambda integration) with tighter limits: device
 pairing and token exchange, and `POST /v1/households/{hid}/notify`. A new
 route that sends mail or pushes, or that answers without a session, belongs
 there. A route setting only applies to an explicit route, never to the
-`$default` proxy. The limits are global, not per IP or per user. There is no
-Lambda reserved concurrency: the account's concurrency limit is 10, and
-reserving any fails the deploy.
+`$default` proxy. The limits are global, not per IP or per user.
+
+Lambda reserved concurrency caps how many copies run at once: 5 for the API
+(`API_RESERVED_CONCURRENCY` in `infrastructure/lib/constructs/api.ts`) and 2
+for the reminder Lambda (`REMINDER_RESERVED_CONCURRENCY` in
+`infrastructure/lib/constructs/reminder.ts`). The reminder needs 2 because
+`POST /v1/households/{hid}/notify` invokes it synchronously, so a press during
+the hourly sweep would otherwise be throttled. The account kill switch in
+`chrisbridewell-infrastructure` sets both to 0 when it trips and restores them.
 
 ## Checks
 
