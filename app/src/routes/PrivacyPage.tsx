@@ -17,7 +17,7 @@ export function PrivacyPage() {
       </p>
       <h1>Privacy policy</h1>
       <p className="notice" style={{ padding: 0, textAlign: 'left' }}>
-        Last updated November 17, 2026.
+        Last updated December 3, 2026.
       </p>
 
       <h2>What this is</h2>
@@ -95,7 +95,11 @@ export function PrivacyPage() {
           .
         </li>
         <li>Revoke a paired display any time from Settings → Devices.</li>
-        <li>To delete your account or a household's data entirely, contact us below.</li>
+        <li>
+          Delete your account and your data any time on the <Link to="/delete-account">delete your account</Link>{' '}
+          page, or from your profile in the app.
+        </li>
+        <li>To delete a household's data entirely, contact us below.</li>
       </ul>
 
       <h2>Where data lives</h2>

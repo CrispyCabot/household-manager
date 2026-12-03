@@ -1,6 +1,9 @@
+import { DeleteAccountPanel } from '@chrisbridewell/auth';
 import { notifiesByApp } from '@hhm/shared';
 import type { Clock, NotificationChannel, Theme } from '@hhm/shared';
 import { useState } from 'react';
+import { AccountDataSummary } from '../account/AccountDataSummary.js';
+import { deleteAccount } from '../account/deleteAccount.js';
 import { analyticsBuiltIn, analyticsOptedOut, setAnalyticsOptOut } from '../analytics.js';
 import { useMe, useUpdateClock, useUpdateNotifyVia, useUpdateProfileTheme } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
@@ -151,6 +154,10 @@ export function ProfilePage() {
       <button type="button" className="btn-secondary" onClick={() => void signOut()}>
         Sign out
       </button>
+
+      <section className="danger-zone" aria-label="Delete your account">
+        <DeleteAccountPanel appName="household-manager" onDelete={deleteAccount} appDataSummary={<AccountDataSummary />} />
+      </section>
     </div>
   );
 }

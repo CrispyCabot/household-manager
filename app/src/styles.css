@@ -276,8 +276,15 @@ svg {
   --cba-muted: var(--text-soft);
   --cba-border: var(--border);
   --cba-danger: var(--danger);
+  --cba-danger-ink: var(--danger-soft);
   --cba-radius: var(--radius);
   --cba-font: var(--font-body);
+}
+
+.danger-zone {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: var(--border-width) solid var(--danger);
 }
 
 .gate__footer {

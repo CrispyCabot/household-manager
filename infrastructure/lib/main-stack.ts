@@ -5,6 +5,7 @@ import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
+import { AccountPurgeConstruct } from './constructs/account-purge.js';
 import { ApiConstruct } from './constructs/api.js';
 import { AuthConstruct } from './constructs/auth.js';
 import { DataConstruct } from './constructs/data.js';
@@ -15,6 +16,7 @@ import { WebConstruct } from './constructs/web.js';
 /** The subdomain the app lives on. Its zone is delegated; the apex is not. */
 export const DOMAIN_NAME = 'household-manager.chrisbridewell.dev';
 export const API_DOMAIN_NAME = `api.${DOMAIN_NAME}`;
+export const ACCOUNT_DELETION_FUNCTION = 'account-deletion';
 
 export interface MainStackProps extends StackProps {
   /** Two-phase switch — see spec §9. Flip to true once the NS records are delegated. */
@@ -122,6 +124,17 @@ export class MainStack extends Stack {
       new iam.PolicyStatement({
         actions: ['secretsmanager:CreateSecret', 'secretsmanager:PutSecretValue', 'secretsmanager:GetSecretValue', 'secretsmanager:DeleteSecret'],
         resources: [this.formatArn({ service: 'secretsmanager', resource: 'secret', resourceName: 'household-manager/google/*', arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
+      }),
+    );
+
+    new AccountPurgeConstruct(this, 'AccountPurge', { table: data.table });
+
+    // DELETE /v1/account hands the whole deletion to the shared account-deletion Lambda.
+    api.fn.addEnvironment('ACCOUNT_DELETION_FUNCTION', ACCOUNT_DELETION_FUNCTION);
+    api.fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['lambda:InvokeFunction'],
+        resources: [this.formatArn({ service: 'lambda', resource: 'function', resourceName: ACCOUNT_DELETION_FUNCTION, arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
       }),
     );
 

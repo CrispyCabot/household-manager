@@ -30,9 +30,14 @@ interface ErrorBody {
  */
 const REQUEST_TIMEOUT_MS = 15_000;
 
-export async function apiFetch<T>(path: string, bearerToken: string, init: RequestInit = {}): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  bearerToken: string,
+  init: RequestInit = {},
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`${getConfig().apiUrl}${path}`, {

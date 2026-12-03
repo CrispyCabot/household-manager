@@ -151,3 +151,62 @@ mangles backslashes (systemd line continuations come out as a literal `\n`).
 - The Pi doesn't pull from this repo: an updated `pi-agent/dashboard_agent.py`
   has to be copied over as above. Page changes arrive on their own after a
   deploy (the kiosk reloads when it sees a new build).
+
+## Account deletion
+
+One account in the shared Cognito pool signs in to every chrisbridewell.dev
+app, so deleting it removes the person's data from every app and then the
+Cognito user. The shared side lives in `chrisbridewell-infrastructure`
+(`account-deletion` Lambda, `DeleteAccountPanel`/`DeleteAccountPage` in
+`@chrisbridewell/auth` 0.2.0 and later).
+
+- **Route.** `DELETE /v1/account` (`api/src/routes/account.ts`) takes the
+  caller's `sub` from the ID token (people only, not devices or phone
+  credentials) and synchronously invokes the Lambda named in
+  `ACCOUNT_DELETION_FUNCTION` (`account-deletion`) with
+  `{ sub, requestedBy: 'household-manager' }`. `{ deleted: true }` answers
+  204; anything else, including an invoke error, answers 503 with a message
+  saying nothing was removed from the sign-in. The API role may invoke only
+  that function (`main-stack.ts`). The API Lambda's timeout is 29 seconds so
+  it outlasts the deletion Lambda's 25. The route has its own throttle in
+  `ROUTE_THROTTLES` (1 a second, burst 2). The Claude connector has no
+  deletion tool, and must not get one.
+- **Purge Lambda.** `household-manager-account-purge`
+  (`infrastructure/lib/constructs/account-purge.ts`, handler
+  `api/src/accountPurge.ts`, logic in `api/src/account/purgeAccount.ts`),
+  input `{ sub, email | null }`, 20 second timeout, reserved concurrency
+  `ACCOUNT_PURGE_RESERVED_CONCURRENCY` (2). It may read and write the table
+  and delete `household-manager/google/*` secrets, nothing else. It throws on
+  any failure, so the deletion Lambda keeps the Cognito user and the person
+  can retry. It is idempotent: switcher entries and the profile go last, so a
+  rerun finds whatever is left.
+- **Registration.** The SSM parameter
+  `/core/account-deletion/purgers/household-manager` holds the purge
+  function's name; the deletion Lambda runs every function registered there.
+- **What the purge removes.**
+  - Households where the person is the only member: everything in `HH#<id>`
+    (boards, tasks, completion records, task history, checklist items, notes,
+    links, devices, members, invites), both halves of every invite, the
+    Google connection with its Secrets Manager secret, and the switcher
+    entries. This is `deleteHousehold` (`api/src/db/households.ts`), which
+    pages through the partition and batch-deletes, so large households are
+    removed completely.
+  - Households shared with others stay, with all their content. The person's
+    member record and switcher entry are removed, tasks assigned to them
+    become unassigned, a Google connection they made is disconnected (it is
+    their Google account's token), and if they created the household,
+    `createdBy` passes to the remaining member with the earliest `joinedAt`.
+    Content they created keeps their `sub` in `createdBy`, `actor` and
+    similar fields; no copy of their email or name is stored on it.
+  - Invites addressed to any of their emails (from the request, their
+    profile or their member records), in both directions.
+  - Everything under `USER#<sub>`: profile, push tokens, switcher entries.
+  - Pairing records (`PAIR#<code>`) hold no person and expire on their own.
+- **App side.** `app/src/account/deleteAccount.ts` does what sign-out does
+  locally (unregisters the phone, clears the board cache) and then calls the
+  route with a 35 second timeout. The panel sits at the bottom of the profile
+  page; the public `/delete-account` route (Google Play's deletion link)
+  renders `DeleteAccountPage` outside `RequireAuth` and works signed out. The
+  CloudFront 403/404 fallback serves it like any other SPA path.
+- A new kind of data keyed by a person (their `sub` or email) must be added
+  to the purge.

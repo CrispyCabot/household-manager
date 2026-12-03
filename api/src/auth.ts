@@ -9,6 +9,7 @@ export interface AuthedUser {
   kind: 'user';
   sub: string;
   email: string;
+  viaConnector?: true;
 }
 
 /**
@@ -119,7 +120,9 @@ export function cognitoVerifier(): (token: string) => Promise<AuthedUser> {
       // unverified email would let someone claim another person's invites.
       throw new Error('ID token email is not verified');
     }
-    return { kind: 'user', sub: payload.sub, email: email.toLowerCase() };
+    const mcpClientId = process.env.MCP_CLIENT_ID ?? '';
+    const viaConnector = mcpClientId !== '' && payload.aud === mcpClientId;
+    return { kind: 'user', sub: payload.sub, email: email.toLowerCase(), ...(viaConnector ? { viaConnector: true as const } : {}) };
   };
 }
 
