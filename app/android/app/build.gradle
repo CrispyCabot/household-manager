@@ -26,9 +26,21 @@ android {
                 keyPassword 'android'
             }
         }
+        release {
+            def uploadKeystore = System.getenv('ANDROID_UPLOAD_KEYSTORE_PATH')
+            if (uploadKeystore) {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv('ANDROID_UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias 'upload'
+                keyPassword System.getenv('ANDROID_UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
     }
     buildTypes {
         release {
+            if (System.getenv('ANDROID_UPLOAD_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

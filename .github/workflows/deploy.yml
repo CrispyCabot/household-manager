@@ -200,3 +200,35 @@ jobs:
       - name: Check the APK is signed with the shared key
         if: ${{ env.ANDROID_KEYSTORE_PATH != '' || needs.deploy.result == 'success' }}
         run: scripts/verify-apk-signing.sh
+      - name: Use the Play upload key
+        # The base64 keystore in the ANDROID_UPLOAD_KEYSTORE secret. Without it, a throwaway key
+        # still proves the signed bundle builds, and that bundle is never published.
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+        run: |
+          keystore="$RUNNER_TEMP/upload.keystore"
+          if [ -n "$ANDROID_UPLOAD_KEYSTORE" ]; then
+            printf '%s' "$ANDROID_UPLOAD_KEYSTORE" | base64 -d > "$keystore"
+          else
+            echo "::warning::The ANDROID_UPLOAD_KEYSTORE secret is not set, so the Play bundle is signed with a throwaway key and not published."
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+              -validity 1 -storepass "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" -dname CN=throwaway
+            echo "ANDROID_UPLOAD_KEY_THROWAWAY=true" >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_UPLOAD_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+      - name: Build the Play bundle
+        working-directory: app/android
+        run: ./gradlew bundleRelease
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+      - name: Check the bundle is signed with the upload key
+        run: scripts/verify-aab-signing.sh
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
+      - if: needs.deploy.result == 'success' && env.ANDROID_UPLOAD_KEY_THROWAWAY != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: household-manager-android-bundle
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
