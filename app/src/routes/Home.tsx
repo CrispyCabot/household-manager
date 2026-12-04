@@ -90,7 +90,7 @@ function HouseholdHeader({
             <Settings size={18} />
           </Link>
           <button type="button" className="btn-secondary" onClick={trigger} disabled={isPending}>
-            Notify now (Play test)
+            Notify now
           </button>
           {boardCount > 1 && (
             <button type="button" className="btn-secondary" onClick={() => setReorderMode((m) => !m)}>
