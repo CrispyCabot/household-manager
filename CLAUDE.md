@@ -65,7 +65,8 @@ Usually that's automatic, since they share `app/src`. What needs care:
   building the debug APK too.
 - On deploys of `main`, `Release to Google Play` uploads that bundle to the
   Play track in `vars.PLAY_TRACK` (default `alpha`, the closed testing track)
-  with status `vars.PLAY_RELEASE_STATUS` (default `completed`), using the
+  with status `completed`, sent for review (rollout is always automatic,
+  never a draft to roll out by hand), using the
   service account key in the `PLAY_SERVICE_ACCOUNT_JSON` secret. Without the
   secret it warns and skips. Every merge to `main` therefore reaches testers,
   and a new versionCode must stay higher than anything already in Play.
