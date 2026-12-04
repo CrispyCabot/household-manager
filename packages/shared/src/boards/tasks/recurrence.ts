@@ -98,14 +98,7 @@ export function defaultRenotifyIntervalHours(recurrence: Recurrence | null): num
   }
 }
 
-/**
- * A task's real renotify cadence: its own explicit override if it has one,
- * else the recurrence-based default above. Every caller that determines how
- * a task actually behaves (the reminder sweep's snooze-forward, the email's
- * snooze link, the in-app snooze picker's starting point) goes through this
- * — never `defaultRenotifyIntervalHours` directly — so a task with a custom
- * cadence is honored everywhere consistently.
- */
+/** A task's real renotify cadence; use this rather than `defaultRenotifyIntervalHours` so custom cadences are honored. */
 export function effectiveRenotifyIntervalHours(task: Pick<Task, 'recurrence' | 'renotifyIntervalHours'>): number {
   return task.renotifyIntervalHours ?? defaultRenotifyIntervalHours(task.recurrence);
 }
