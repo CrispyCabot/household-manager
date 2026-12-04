@@ -188,9 +188,10 @@ jobs:
         run: |
           printf '%s' "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$RUNNER_TEMP/android.keystore"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/android.keystore" >> "$GITHUB_ENV"
+      - name: Set the version code
+        # Rises with every run and every re-run, so Play never sees the same code twice.
+        run: echo "ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
       - run: npm run android:apk
-        env:
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
 
       - if: needs.deploy.result == 'success'
         uses: actions/upload-artifact@v4
@@ -221,7 +222,6 @@ jobs:
         working-directory: app/android
         run: ./gradlew bundleRelease
         env:
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD || 'throwaway' }}
       - name: Check the bundle is signed with the upload key
         run: scripts/verify-aab-signing.sh
@@ -232,3 +232,22 @@ jobs:
         with:
           name: household-manager-android-bundle
           path: app/android/app/build/outputs/bundle/release/app-release.aab
+      - name: Check for the Play service account
+        if: needs.deploy.result == 'success' && env.ANDROID_UPLOAD_KEY_THROWAWAY != 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "PLAY_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::The PLAY_SERVICE_ACCOUNT_JSON secret is not set, so this bundle was not released to Google Play."
+          fi
+      - name: Release to Google Play
+        if: env.PLAY_RELEASE == 'true'
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.chrisbridewell.householdmanager
+          releaseFiles: app/android/app/build/outputs/bundle/release/app-release.aab
+          tracks: ${{ vars.PLAY_TRACK || 'alpha' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

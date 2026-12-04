@@ -50,7 +50,8 @@ Usually that's automatic, since they share `app/src`. What needs care:
 - APKs install over the last one because `app/android/app/build.gradle` signs
   debug builds with the keystore at `ANDROID_KEYSTORE_PATH` (decoded from the
   shared `ANDROID_DEBUG_KEYSTORE` secret) and takes `versionCode` from
-  `ANDROID_VERSION_CODE` (the run number). Dropping a key file in
+  `ANDROID_VERSION_CODE` (the `Set the version code` step: run number times
+  ten plus run attempt, so re-runs never repeat a code Play has seen). Dropping a key file in
   `~/.android/debug.keystore` is not enough: the build ignored it.
   `scripts/verify-apk-signing.sh` fails the run if the APK's signer differs.
 - The same `android` job also builds the release bundle for Google Play
@@ -62,6 +63,12 @@ Usually that's automatic, since they share `app/src`. What needs care:
   fails the run if the bundle's signer differs. After a deploy with the real
   key, the bundle is the `household-manager-android-bundle` artifact. Keep
   building the debug APK too.
+- On deploys of `main`, `Release to Google Play` uploads that bundle to the
+  Play track in `vars.PLAY_TRACK` (default `alpha`, the closed testing track)
+  with status `vars.PLAY_RELEASE_STATUS` (default `completed`), using the
+  service account key in the `PLAY_SERVICE_ACCOUNT_JSON` secret. Without the
+  secret it warns and skips. Every merge to `main` therefore reaches testers,
+  and a new versionCode must stay higher than anything already in Play.
 
 ## Sign-in
 
