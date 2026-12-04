@@ -250,4 +250,5 @@ jobs:
           packageName: dev.chrisbridewell.householdmanager
           releaseFiles: app/android/app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ vars.PLAY_TRACK || 'alpha' }}
-          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          status: completed
+          changesNotSentForReview: false

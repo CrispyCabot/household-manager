@@ -119,11 +119,10 @@ It runs on deploys of `main` signed with the real upload key, and only when the
 `PLAY_SERVICE_ACCOUNT_JSON` secret holds a Google Cloud service account's JSON
 key; without it the step is skipped with a warning and the deploy still passes.
 The service account needs release access to the app in Play Console
-(**Users and permissions**). Two optional repo variables change where it goes:
-
-- `PLAY_TRACK`: the track, `alpha` (the default closed testing track) unless set.
-- `PLAY_RELEASE_STATUS`: `completed` (rolled out to the track) unless set. Use
-  `draft` while the app has never been published, since Play only accepts drafts then.
+(**Users and permissions**). Releases always go out as `completed` and are sent
+for review, so they roll out to testers on their own with no step in Play Console;
+keep Managed publishing off there. The optional `PLAY_TRACK` repo variable changes
+the track, `alpha` (the default closed testing track) unless set.
 
 `npm run android:bundle` builds a bundle locally; it is signed only when
 `ANDROID_UPLOAD_KEYSTORE_PATH` and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` are set.
