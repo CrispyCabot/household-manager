@@ -48,8 +48,8 @@ keeping you signed in, as long as the `ANDROID_DEBUG_KEYSTORE` secret is set.
 
 Android only updates an app with an APK signed by the same key, and never to
 a lower version code. CI signs with the keystore saved in the `ANDROID_DEBUG_KEYSTORE`
-repo secret, the same one every app uses, and sets the version code to the
-workflow run number. A deploy fails if the APK isn't signed with that key.
+repo secret, the same one every app uses, and sets the version code to ten
+times the workflow run number plus the run attempt, so it rises with every run. A deploy fails if the APK isn't signed with that key.
 
 To make the keystore once, run this in Git Bash (it needs no Android tools):
 
@@ -85,7 +85,9 @@ other without losing the sign-in.
 
 Every deploy of `main` also builds a release Android App Bundle for Google Play,
 signed with the Play upload key, and uploads it as the `household-manager-android-bundle` artifact.
-Upload its `app-release.aab` to a track in the Play Console. Google re-signs it
+When the `PLAY_SERVICE_ACCOUNT_JSON` secret is set, the same run releases it to
+Google Play's closed testing track (see [Releasing to Google Play](#releasing-to-google-play)),
+so testers get every merge as an update. Google re-signs it
 with the app signing key it keeps (Play App Signing), so the upload key only
 proves the upload came from you.
 
@@ -108,6 +110,20 @@ manager. Without the secrets, CI signs the bundle with a throwaway key to prove
 it builds and publishes nothing. An install from Play and an APK from GitHub
 have different signers, so neither updates over the other: uninstall one before
 installing the other.
+
+### Releasing to Google Play
+
+The `Release to Google Play` step sends the bundle to Play with
+[r0adkll/upload-google-play](https://github.com/r0adkll/upload-google-play).
+It runs on deploys of `main` signed with the real upload key, and only when the
+`PLAY_SERVICE_ACCOUNT_JSON` secret holds a Google Cloud service account's JSON
+key; without it the step is skipped with a warning and the deploy still passes.
+The service account needs release access to the app in Play Console
+(**Users and permissions**). Two optional repo variables change where it goes:
+
+- `PLAY_TRACK`: the track, `alpha` (the default closed testing track) unless set.
+- `PLAY_RELEASE_STATUS`: `completed` (rolled out to the track) unless set. Use
+  `draft` while the app has never been published, since Play only accepts drafts then.
 
 `npm run android:bundle` builds a bundle locally; it is signed only when
 `ANDROID_UPLOAD_KEYSTORE_PATH` and `ANDROID_UPLOAD_KEYSTORE_PASSWORD` are set.
