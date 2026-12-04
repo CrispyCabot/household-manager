@@ -4,6 +4,18 @@ See [README.md](README.md) for layout and stack. Pushing to `main` deploys
 automatically via CI (`.github/workflows/deploy.yml`) — there is no manual
 `cdk deploy` step.
 
+## Google Play
+
+This app ships to Google Play as `dev.chrisbridewell.householdmanager`, so code changes can leave its Play Console entry out of date. When a change touches any of the following, update the matching Play items in the same task:
+
+- Data collected or shared (new fields, uploads, analytics or crash SDKs, third-party services), Android permissions, sign-in, or account deletion: the Data safety answers and the shared privacy policy at `https://chrisbridewell.dev/privacy` (`app/src/routes/Privacy.tsx` in CrispyCabot/chrisbridewell-home-website). Household Manager also has its own in-app privacy page, `app/src/routes/PrivacyPage.tsx`; keep it consistent with the shared policy.
+- Features, name, icon, look or anything shown in the screenshots: the store listing text, graphics and screenshots.
+- Content (violence, crime, user-generated or public content, chat, ads, purchases) or who the app is for: the content rating questionnaire and target audience.
+- Anything behind sign-in that a Play reviewer must reach: the App access notes for the reviewer test account.
+- Paid features or purchases: Google Play Billing rules before anything ships.
+
+The repo-side copies are in CrispyCabot/chrisbridewell-app-monetization: `docs/play-store/household-manager.md` (listing, Data safety, App content) and `docs/play-store/privacy-policy.md`. Update those and the privacy policy page in their own repos. The Play Console itself is only changed by hand by the owner, so end the task by telling the owner exactly which Console page and field to change and the new value, or that nothing in Play needs to change.
+
 ## Web app and Android app
 
 The Android app (`app/android/`) is the same React app as the website, wrapped
