@@ -191,3 +191,13 @@ People delete their account from their profile or at `/delete-account`
 `account-deletion` Lambda, which runs `household-manager-account-purge`
 (registered at SSM `/core/account-deletion/purgers/household-manager`) and
 then deletes the sign-in. Details are in CLAUDE.md.
+
+## Consoles and accounts
+
+Which account owns each console, and the same details for every app, are in [accounts-and-consoles.md](https://github.com/CrispyCabot/chrisbridewell-app-monetization/blob/main/docs/accounts-and-consoles.md) in the private chrisbridewell-app-monetization repo. This app's own:
+
+- **Google Play** (Play developer account): package `dev.chrisbridewell.householdmanager`, in closed testing. [Play Console](https://play.google.com/console), [store listing](https://play.google.com/store/apps/details?id=dev.chrisbridewell.householdmanager), [tester opt-in](https://play.google.com/apps/testing/dev.chrisbridewell.householdmanager), [testers group](https://groups.google.com/g/chris-bridewell-app-testers). CI releases with the shared Play service account (`PLAY_SERVICE_ACCOUNT_JSON` secret).
+- **Google Cloud** (personal Google account): project `household-manager-507520` ([dashboard](https://console.cloud.google.com/home/dashboard?project=household-manager-507520), [OAuth clients](https://console.cloud.google.com/auth/clients?project=household-manager-507520)) holds the Calendar API and the web OAuth client for the household Calendar connection. Its redirect URI is `https://api.household-manager.chrisbridewell.dev/v1/google/callback`; the client ID and secret live in the `GoogleClientCredentialsSecret` Secrets Manager secret.
+- **Firebase** (personal Google account): push notifications and Google Analytics, in the [Firebase console](https://console.firebase.google.com) and [Google Analytics](https://analytics.google.com); see [Phone notifications](#phone-notifications) and [docs/analytics.md](docs/analytics.md).
+- **Domain**: `household-manager.chrisbridewell.dev` and `api.household-manager.chrisbridewell.dev`, in this stack's Route 53 hosted zone, delegated from Namecheap by NS records. Search Console covers the site through the `chrisbridewell.dev` property ([Search Console](https://search.google.com/search-console?resource_id=sc-domain:chrisbridewell.dev)).
+- **Listing and policy drafts**: `docs/play-store/household-manager.md` in chrisbridewell-app-monetization.
