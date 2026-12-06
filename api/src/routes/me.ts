@@ -1,9 +1,17 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
-import { ClockSchema, IdSchema, MeResponseSchema, NotificationChannelSchema, PushTokenSchema, ThemeSchema } from '@hhm/shared';
+import {
+  ClockSchema,
+  IdSchema,
+  MeResponseSchema,
+  NotificationChannelSchema,
+  PushTokenSchema,
+  QuietHoursSchema,
+  ThemeSchema,
+} from '@hhm/shared';
 import { type AuthedEnv, requireUser } from '../auth.js';
 import { claimInvites } from '../db/invites.js';
 import { listHouseholdsForUser } from '../db/households.js';
-import { setClock, setLastHousehold, setNotifyVia, setTheme, upsertProfile } from '../db/profiles.js';
+import { setClock, setLastHousehold, setNotifyVia, setQuietHours, setTheme, upsertProfile } from '../db/profiles.js';
 import { removePushToken, savePushToken } from '../db/pushTokens.js';
 
 export interface MeDb {
@@ -14,6 +22,7 @@ export interface MeDb {
   setTheme: typeof setTheme;
   setNotifyVia: typeof setNotifyVia;
   setClock: typeof setClock;
+  setQuietHours: typeof setQuietHours;
   savePushToken: typeof savePushToken;
   removePushToken: typeof removePushToken;
 }
@@ -26,6 +35,7 @@ export const defaultMeDb: MeDb = {
   setTheme,
   setNotifyVia,
   setClock,
+  setQuietHours,
   savePushToken,
   removePushToken,
 };
@@ -71,6 +81,14 @@ const putClockRoute = createRoute({
   responses: { 204: { description: 'Saved' } },
 });
 
+const putQuietHoursRoute = createRoute({
+  method: 'put',
+  path: '/v1/me/quiet-hours',
+  security: [{ Bearer: [] }],
+  request: { body: { content: { 'application/json': { schema: z.object({ quietHours: QuietHoursSchema }) } } } },
+  responses: { 204: { description: 'Saved' } },
+});
+
 const pushTokenBody = { content: { 'application/json': { schema: z.object({ token: PushTokenSchema }) } } };
 const registerPushTokenBody = {
   content: { 'application/json': { schema: z.object({ token: PushTokenSchema, actionButtons: z.boolean().optional() }) } },
@@ -108,6 +126,7 @@ export function registerMeRoutes(app: OpenAPIHono<AuthedEnv>, db: MeDb): void {
         theme: profile.theme,
         notifyVia: profile.notifyVia,
         clock: profile.clock,
+        quietHours: profile.quietHours,
         households,
       },
       200,
@@ -137,6 +156,12 @@ export function registerMeRoutes(app: OpenAPIHono<AuthedEnv>, db: MeDb): void {
   app.openapi(putClockRoute, async (c) => {
     const { sub } = requireUser(c);
     await db.setClock(sub, c.req.valid('json').clock);
+    return c.body(null, 204);
+  });
+
+  app.openapi(putQuietHoursRoute, async (c) => {
+    const { sub } = requireUser(c);
+    await db.setQuietHours(sub, c.req.valid('json').quietHours);
     return c.body(null, 204);
   });
 

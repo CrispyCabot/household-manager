@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Household, Member, NotificationChannel } from '@hhm/shared';
+import type { Household, Member, NotificationChannel, QuietHours } from '@hhm/shared';
 import type { PushTarget } from './db/pushTokens.js';
 import type { PushMessage, PushResult } from './push/fcm.js';
 
@@ -27,11 +27,12 @@ vi.mock('./db/households.js', () => ({
 }));
 
 const queryAllPagesMock = vi.fn<() => Promise<Record<string, unknown>[]>>();
+const listAlertsMock = vi.fn<() => Promise<unknown[]>>(async () => []);
 const snoozeTaskMock = vi.fn(async () => ({}));
 
 vi.mock('./db/tasks.js', () => ({
   queryAllPages: (...args: unknown[]) => queryAllPagesMock(...(args as [])),
-  listAlertsForHousehold: vi.fn(async () => []),
+  listAlertsForHousehold: (...args: unknown[]) => listAlertsMock(...(args as [])),
   snoozeTask: (...args: unknown[]) => snoozeTaskMock(...(args as [])),
 }));
 
@@ -40,9 +41,12 @@ vi.mock('./google/taskSync.js', () => ({
 }));
 
 const notifyViaMock = vi.fn<(sub: string) => Promise<NotificationChannel>>(async () => 'email');
+const QUIET_OFF: QuietHours = { enabled: false, start: '22:00', end: '06:00' };
+const quietHoursMock = vi.fn<(sub: string) => Promise<QuietHours>>(async () => QUIET_OFF);
 vi.mock('./db/profiles.js', () => ({
   getNotifyVia: (sub: string) => notifyViaMock(sub),
   getClock: async () => '12h',
+  getQuietHours: (sub: string) => quietHoursMock(sub),
 }));
 
 const phone = (token: string): PushTarget => ({ token, actionButtons: false });
@@ -105,6 +109,8 @@ function rawTask(overrides: Record<string, unknown> = {}): Record<string, unknow
 beforeEach(() => {
   vi.clearAllMocks();
   notifyViaMock.mockResolvedValue('email');
+  quietHoursMock.mockResolvedValue(QUIET_OFF);
+  listAlertsMock.mockResolvedValue([]);
   listPushTokensMock.mockResolvedValue([]);
   sendPushMock.mockResolvedValue('sent');
   loadHouseholdMock.mockResolvedValue({
@@ -315,6 +321,79 @@ describe('reminder snooze pacing', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('reminder quiet hours', () => {
+  const nightly: QuietHours = { enabled: true, start: '22:00', end: '06:00' };
+
+  async function runAt(iso: string, event?: { householdId: string }) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(iso));
+    try {
+      const { handler } = await import('./reminder.js');
+      return await handler(event);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('holds reminders and leaves the task unsnoozed while everyone is in quiet hours', async () => {
+    listMembersMock.mockResolvedValue([memberA, memberB]);
+    queryAllPagesMock.mockResolvedValue([rawTask({ id: 'tsk-1' })]);
+    quietHoursMock.mockResolvedValue(nightly);
+
+    const result = await runAt('2026-12-07T04:00:05.000Z');
+
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(snoozeTaskMock).not.toHaveBeenCalled();
+    expect(result.delivered).toBe(false);
+  });
+
+  it('sends held reminders on the first run after the window ends', async () => {
+    listMembersMock.mockResolvedValue([memberA]);
+    queryAllPagesMock.mockResolvedValue([rawTask({ id: 'tsk-1' })]);
+    quietHoursMock.mockResolvedValue(nightly);
+
+    await runAt('2026-12-07T11:00:05.000Z');
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(snoozeTaskMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('still reaches members whose quiet hours have not started', async () => {
+    listMembersMock.mockResolvedValue([memberA, memberB]);
+    queryAllPagesMock.mockResolvedValue([rawTask({ id: 'tsk-1' })]);
+    quietHoursMock.mockImplementation(async (sub) => (sub === memberA.sub ? nightly : QUIET_OFF));
+
+    await runAt('2026-12-07T04:00:05.000Z');
+
+    expect(sendMock.mock.calls.map(toAddress)).toEqual([memberB.email]);
+    expect(snoozeTaskMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds phone notifications too', async () => {
+    listMembersMock.mockResolvedValue([memberA]);
+    queryAllPagesMock.mockResolvedValue([rawTask({ id: 'tsk-1' })]);
+    notifyViaMock.mockResolvedValue('both');
+    listPushTokensMock.mockResolvedValue([phone('phone-1')]);
+    quietHoursMock.mockResolvedValue(nightly);
+
+    await runAt('2026-12-07T04:00:05.000Z');
+
+    expect(sendPushMock).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('lets Notify now through during quiet hours', async () => {
+    listMembersMock.mockResolvedValue([memberA]);
+    listAlertsMock.mockResolvedValue([{ ...rawTask({ id: 'tsk-1' }), notify: { inApp: true, email: true } }]);
+    quietHoursMock.mockResolvedValue(nightly);
+
+    const result = await runAt('2026-12-07T04:00:05.000Z', { householdId: HID });
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(result.delivered).toBe(true);
   });
 });
 

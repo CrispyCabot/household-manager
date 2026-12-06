@@ -1,11 +1,11 @@
 import { DeleteAccountPanel } from '@chrisbridewell/auth';
-import { notifiesByApp } from '@hhm/shared';
-import type { Clock, NotificationChannel, Theme } from '@hhm/shared';
+import { formatTimeOfDay, notifiesByApp } from '@hhm/shared';
+import type { Clock, NotificationChannel, QuietHours, Theme } from '@hhm/shared';
 import { useState } from 'react';
 import { AccountDataSummary } from '../account/AccountDataSummary.js';
 import { deleteAccount } from '../account/deleteAccount.js';
 import { analyticsBuiltIn, analyticsOptedOut, setAnalyticsOptOut } from '../analytics.js';
-import { useMe, useUpdateClock, useUpdateNotifyVia, useUpdateProfileTheme } from '../api/queries.js';
+import { useMe, useUpdateClock, useUpdateNotifyVia, useUpdateProfileTheme, useUpdateQuietHours } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
 import { ThemeEditor } from '../components/ThemeEditor.js';
 import { isAndroidApp } from '../native.js';
@@ -101,6 +101,55 @@ function RemindersSection({ notifyVia }: { notifyVia: NotificationChannel }) {
   );
 }
 
+const WHOLE_HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+
+function hourOptions(current: string): string[] {
+  return WHOLE_HOURS.includes(current) ? WHOLE_HOURS : [...WHOLE_HOURS, current].sort();
+}
+
+function QuietHoursSection({ quietHours, clock }: { quietHours: QuietHours; clock: Clock }) {
+  const updateQuietHours = useUpdateQuietHours();
+  const save = (next: QuietHours) => updateQuietHours.mutate(next);
+  const timeSelect = (label: string, value: string, other: string, onChange: (time: string) => void) => (
+    <label className="settings-field">
+      <span className="settings-field__label">{label}</span>
+      <span className="settings-select">
+        <select value={value} disabled={updateQuietHours.isPending || !quietHours.enabled} onChange={(e) => onChange(e.target.value)}>
+          {hourOptions(value).map((time) => (
+            <option key={time} value={time} disabled={time === other}>
+              {formatTimeOfDay(time, clock)}
+            </option>
+          ))}
+        </select>
+      </span>
+    </label>
+  );
+
+  return (
+    <>
+      <h2>Quiet hours</h2>
+      <label className="usage-stats-toggle toggle-switch">
+        <input
+          type="checkbox"
+          checked={quietHours.enabled}
+          disabled={updateQuietHours.isPending}
+          onChange={(e) => save({ ...quietHours, enabled: e.target.checked })}
+        />
+        <span className="toggle-switch__track">
+          <span className="toggle-switch__thumb" />
+        </span>
+        Snooze reminders overnight
+      </label>
+      {timeSelect('From', quietHours.start, quietHours.end, (start) => save({ ...quietHours, start }))}
+      {timeSelect('Until', quietHours.end, quietHours.start, (end) => save({ ...quietHours, end }))}
+      <p className="notice" style={{ padding: 0, textAlign: 'left' }}>
+        Emails and phone notifications that come due in this window wait until it ends. Times are Eastern. Notify now still sends.
+      </p>
+      {updateQuietHours.isError && <p className="notice">{updateQuietHours.error.message}</p>}
+    </>
+  );
+}
+
 function UsageStatsSection() {
   const [sharing, setSharing] = useState(() => !analyticsOptedOut());
 
@@ -147,6 +196,8 @@ export function ProfilePage() {
       <ClockSection clock={me.clock} />
 
       <RemindersSection notifyVia={me.notifyVia} />
+
+      <QuietHoursSection quietHours={me.quietHours} clock={me.clock} />
 
       {analyticsBuiltIn && <UsageStatsSection />}
 

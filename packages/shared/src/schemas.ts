@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema } from './ids.js';
 import { ThemeSchema } from './theme/schemas.js';
+import { QuietHoursSchema } from './quietHours.js';
 
 export const EmailSchema = z
   .string()
@@ -86,6 +87,7 @@ export const ProfileSchema = z.object({
   /** How task reminders reach this person, in every household they belong to. */
   notifyVia: NotificationChannelSchema,
   clock: ClockSchema,
+  quietHours: QuietHoursSchema,
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 
@@ -96,6 +98,7 @@ export const MeResponseSchema = z.object({
   theme: ThemeSchema.nullable(),
   notifyVia: NotificationChannelSchema,
   clock: ClockSchema,
+  quietHours: QuietHoursSchema,
   households: z.array(HouseholdSummarySchema),
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
