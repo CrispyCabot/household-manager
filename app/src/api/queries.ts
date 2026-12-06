@@ -18,6 +18,7 @@ import type {
   Member,
   MeResponse,
   NotificationChannel,
+  QuietHours,
   ScheduleRule,
   SnoozeTaskInput,
   Task,
@@ -130,6 +131,19 @@ export function useUpdateClock() {
       apiFetch<void>('/v1/me/clock', required(token), {
         method: 'PUT',
         body: JSON.stringify({ clock }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: queryKeys.me }),
+  });
+}
+
+export function useUpdateQuietHours() {
+  const token = useToken();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (quietHours: QuietHours) =>
+      apiFetch<void>('/v1/me/quiet-hours', required(token), {
+        method: 'PUT',
+        body: JSON.stringify({ quietHours }),
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: queryKeys.me }),
   });

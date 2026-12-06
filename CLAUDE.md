@@ -35,6 +35,12 @@ Usually that's automatic, since they share `app/src`. What needs care:
   `api/src/app.ts`).
 - Task reminders go out by each person's `notifyVia` (email, app, both,
   none) from `api/src/reminder.ts`; a new kind of reminder respects it too.
+  Each person's quiet hours (`Profile.quietHours`, default 10 PM to 6 AM
+  Eastern, on) make the hourly sweep skip them inside the window
+  (`inQuietHours` in `packages/shared/src/quietHours.ts`). A task nobody
+  could be told about stays unsnoozed, so it goes out on the first run after
+  the window. "Notify now" ignores quiet hours. A new kind of reminder
+  respects them too.
   Phone notifications only exist in builds with `google-services.json`
   (`phoneNotificationsBuiltIn` in `app/src/push.ts`).
   The app ID is `dev.chrisbridewell.householdmanager`. `google-services.json`

@@ -3,6 +3,7 @@ export * from './keys.js';
 export * from './time.js';
 export * from './boards.js';
 export * from './schemas.js';
+export * from './quietHours.js';
 export * from './devices/schemas.js';
 export * from './devices/schedule.js';
 export * from './devices/scheduleEditing.js';

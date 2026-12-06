@@ -137,6 +137,8 @@ Firebase. Setup, where to look, and how to add events:
 
 Each person picks how task reminders reach them on their **profile** (the round
 icon at the top) under **Task reminders**: email, the Android app, both, or none. Email stays the default.
+Under **Quiet hours** they set a nightly window (10 PM to 6 AM Eastern by default, on unless turned off)
+when the hourly reminder job holds their reminders until the window ends.
 Phone notifications go through Firebase Cloud Messaging and need a one-time
 setup:
 

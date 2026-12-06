@@ -1,7 +1,7 @@
 import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { PROFILE, userPk } from '@hhm/shared';
-import { ClockSchema, NotificationChannelSchema, themeOf } from '@hhm/shared';
-import type { Clock, NotificationChannel, Profile, Theme } from '@hhm/shared';
+import { ClockSchema, DEFAULT_QUIET_HOURS, NotificationChannelSchema, QuietHoursSchema, themeOf } from '@hhm/shared';
+import type { Clock, NotificationChannel, Profile, QuietHours, Theme } from '@hhm/shared';
 import { docClient, tableName } from './client.js';
 
 /**
@@ -33,6 +33,7 @@ export async function upsertProfile(sub: string, email: string): Promise<Profile
     theme: themeOf(i.theme),
     notifyVia: notifyViaOf(i),
     clock: clockOf(i),
+    quietHours: quietHoursOf(i),
   };
 }
 
@@ -43,6 +44,10 @@ function notifyViaOf(item: Record<string, unknown>): NotificationChannel {
 
 function clockOf(item: Record<string, unknown>): Clock {
   return ClockSchema.catch('12h').parse(item.clock);
+}
+
+function quietHoursOf(item: Record<string, unknown>): QuietHours {
+  return QuietHoursSchema.catch(DEFAULT_QUIET_HOURS).parse(item.quietHours);
 }
 
 export async function getNotifyVia(sub: string): Promise<NotificationChannel> {
@@ -77,6 +82,24 @@ export async function setClock(sub: string, clock: Clock): Promise<void> {
       Key: { PK: userPk(sub), SK: PROFILE },
       UpdateExpression: 'SET clock = :clock',
       ExpressionAttributeValues: { ':clock': clock },
+    }),
+  );
+}
+
+export async function getQuietHours(sub: string): Promise<QuietHours> {
+  const result = await docClient().send(
+    new GetCommand({ TableName: tableName(), Key: { PK: userPk(sub), SK: PROFILE } }),
+  );
+  return quietHoursOf(result.Item ?? {});
+}
+
+export async function setQuietHours(sub: string, quietHours: QuietHours): Promise<void> {
+  await docClient().send(
+    new UpdateCommand({
+      TableName: tableName(),
+      Key: { PK: userPk(sub), SK: PROFILE },
+      UpdateExpression: 'SET quietHours = :quietHours',
+      ExpressionAttributeValues: { ':quietHours': quietHours },
     }),
   );
 }

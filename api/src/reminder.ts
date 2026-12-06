@@ -6,6 +6,7 @@ import {
   effectiveRenotifyIntervalHours,
   formatRenotifyInterval,
   formatTime,
+  inQuietHours,
   notifiesByApp,
   notifiesByEmail,
 } from '@hhm/shared';
@@ -13,7 +14,7 @@ import type { Clock, Member, Task } from '@hhm/shared';
 import { escapeHtml } from './html.js';
 import { tableName } from './db/client.js';
 import { listMembers, loadHousehold } from './db/households.js';
-import { getClock, getNotifyVia } from './db/profiles.js';
+import { getClock, getNotifyVia, getQuietHours } from './db/profiles.js';
 import { listPushTokens, removePushToken } from './db/pushTokens.js';
 import { listAlertsForHousehold, queryAllPages, snoozeTask } from './db/tasks.js';
 import { type PushMessage, sendPush } from './push/fcm.js';
@@ -277,6 +278,11 @@ export interface ReminderResult {
  * why the per-member send below filters `householdTasks` down before
  * building each member's digest, rather than sending the same list to
  * everyone.
+ *
+ * The hourly sweep also skips a member inside their quiet hours
+ * (`Profile.quietHours`). A task nobody could be told about is left unsnoozed,
+ * so it goes out on the first run after the window ends. "Notify now" ignores
+ * quiet hours, since someone asked for it right then.
  */
 function startOfHourIso(iso: string): string {
   const d = new Date(iso);
@@ -288,6 +294,7 @@ export async function handler(event?: ReminderEvent): Promise<ReminderResult> {
   const now = new Date().toISOString();
   // A run starts a few seconds past :00; snoozing from that would land just after the next run starts and skip it.
   const snoozeFrom = startOfHourIso(now);
+  const hourlySweep = event?.householdId === undefined;
   const tasks =
     event?.householdId === undefined
       ? (await dueTasks(now)).filter((t) => t.notify.email && t.status === 'active' && !t.dismissed)
@@ -305,6 +312,7 @@ export async function handler(event?: ReminderEvent): Promise<ReminderResult> {
     const [members, household] = await Promise.all([listMembers(householdId), loadHousehold(householdId)]);
     const householdName = household?.name ?? '';
     let delivered = false;
+    let held = false;
     for (const member of members) {
       // Unassigned tasks go to everyone, same as before this field existed;
       // an assigned task is targeted at that one member only (this file's
@@ -314,12 +322,17 @@ export async function handler(event?: ReminderEvent): Promise<ReminderResult> {
       const memberTasks = householdTasks.filter((t) => t.assigneeId === null || t.assigneeId === member.sub);
       if (memberTasks.length === 0) continue;
       try {
+        if (hourlySweep && inQuietHours(await getQuietHours(member.sub), now)) {
+          held = true;
+          continue;
+        }
         if (await notifyMember(member, householdName, memberTasks)) delivered = true;
       } catch (err) {
         console.error(`failed to notify ${member.email}`, err);
       }
     }
 
+    if (!delivered && held) continue;
     if (!delivered) {
       console.error(`no digest delivered for household ${householdId}; not snoozing`);
       continue;
@@ -354,7 +367,7 @@ export async function handler(event?: ReminderEvent): Promise<ReminderResult> {
   // on-demand "Notify now" path. Isolated in its own try/catch so nothing
   // about calendar sync can ever affect email delivery, which is
   // everything above this point in the function.
-  if (event?.householdId === undefined) {
+  if (hourlySweep) {
     try {
       await reconcilePendingCalendarSyncs();
     } catch (err) {
