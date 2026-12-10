@@ -57,6 +57,7 @@ export class MainStack extends Stack {
         'http://localhost:5173',
       ],
       nativeAppScheme: 'dev.chrisbridewell.householdmanager',
+      mcpCallbackUrl: `https://${API_DOMAIN_NAME}/oauth/callback`,
     });
 
     const api = new ApiConstruct(this, 'Api', {

@@ -1,14 +1,16 @@
+import { AgentConnectPanel } from '@chrisbridewell/agent-connect';
 import { DeleteAccountPanel } from '@chrisbridewell/auth';
 import { formatTimeOfDay, notifiesByApp } from '@hhm/shared';
 import type { Clock, NotificationChannel, QuietHours, Theme } from '@hhm/shared';
 import { useState } from 'react';
 import { AccountDataSummary } from '../account/AccountDataSummary.js';
 import { deleteAccount } from '../account/deleteAccount.js';
+import { getConfig } from '../config.js';
 import { analyticsBuiltIn, analyticsOptedOut, setAnalyticsOptOut } from '../analytics.js';
 import { useMe, useUpdateClock, useUpdateNotifyVia, useUpdateProfileTheme, useUpdateQuietHours } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
 import { ThemeEditor } from '../components/ThemeEditor.js';
-import { isAndroidApp } from '../native.js';
+import { isAndroidApp, openExternalPage } from '../native.js';
 import { phoneNotificationsBuiltIn } from '../push.js';
 
 /**
@@ -200,6 +202,14 @@ export function ProfilePage() {
       <QuietHoursSection quietHours={me.quietHours} clock={me.clock} />
 
       {analyticsBuiltIn && <UsageStatsSection />}
+
+      <div className="agent-connect">
+        <AgentConnectPanel
+          appName="Household Manager"
+          serverUrl={`${getConfig().apiUrl}/mcp`}
+          openLink={isAndroidApp ? openExternalPage : undefined}
+        />
+      </div>
 
       <h2>Account</h2>
       <button type="button" className="btn-secondary" onClick={() => void signOut()}>

@@ -156,14 +156,14 @@ setup:
 Until both secrets are set, the app and the reminder job carry on without phone
 notifications.
 
-## Claude connector
+## AI assistant connector
 
 The API also serves an [MCP](https://modelcontextprotocol.io) server at
-`https://api.household-manager.chrisbridewell.dev/mcp`, so Claude can read and
-manage the household's boards. To use it, in Claude go to **Settings →
-Connectors → Add custom connector**, paste that URL, and sign in with your
-household-manager account when Claude asks. Leave the OAuth client fields
-blank: Claude registers itself.
+`https://api.household-manager.chrisbridewell.dev/mcp`, so AI assistants can
+read and manage the household's boards. The profile page has a panel with
+setup steps for Claude, Claude Duet, ChatGPT, Grok, Grok Bot, Gemini, Claude
+Code, Gemini CLI, Grok Build and VS Code. The panel comes from
+`@chrisbridewell/agent-connect` in CrispyCabot/chrisbridewell-infrastructure.
 
 Tools: `list_households`, `list_boards`, `list_tasks`, `list_due_tasks`,
 `create_task`, `update_task`, `complete_task`, `uncomplete_task`,
@@ -175,8 +175,11 @@ Sign-in is OAuth through the same Cognito pool as the app, via a thin facade
 in `api/src/mcp/oauth.ts` (Cognito has no dynamic client registration, and
 the API authenticates with ID tokens). The connector has its own public,
 PKCE-only Cognito client, `ClaudeConnectorClient` in
-`infrastructure/lib/constructs/auth.ts`, which only redirects to Claude's
-callback URLs. Nothing about it is secret, so there are no secrets to set.
+`infrastructure/lib/constructs/auth.ts`, which only redirects to the API's
+own `/oauth/callback`. That route sends the result on to the assistant's
+redirect URI, which must be on the allow-list in
+`@chrisbridewell/agent-connect/server`. Nothing about it is secret, so there
+are no secrets to set.
 
 ## Throttling
 

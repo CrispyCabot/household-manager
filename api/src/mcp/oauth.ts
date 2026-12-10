@@ -1,5 +1,12 @@
+import {
+  agentCallbackUrl,
+  allowedAgentRedirects,
+  isAllowedAgentRedirect,
+  packAgentState,
+  unpackAgentState,
+} from '@chrisbridewell/agent-connect/server';
 import type { Context, Hono } from 'hono';
-import { type McpConfig, McpNotConfiguredError, mcpConfig, mcpResourceUrl } from './config.js';
+import { type McpConfig, McpNotConfiguredError, mcpCallbackUrl, mcpConfig, mcpResourceUrl } from './config.js';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -50,10 +57,11 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
       scopes_supported: SCOPES,
+      authorization_response_iss_parameter_supported: true,
     });
   });
 
-  // Safe to share one public client: Cognito only redirects its codes to Claude's registered callbacks.
+  // Safe to share one public client: codes only leave through /oauth/callback to allow-listed assistants, and PKCE binds each code.
   app.post('/oauth/register', async (c) => {
     const cfg = config(c);
     if (cfg instanceof Response) return cfg;
@@ -63,9 +71,9 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
     } catch {
       return oauthError(c, 400, 'invalid_client_metadata', 'Body must be JSON');
     }
-    const redirectUris = (body as { redirect_uris?: unknown }).redirect_uris;
-    if (!Array.isArray(redirectUris) || redirectUris.length === 0 || !redirectUris.every((u) => typeof u === 'string' && isAllowedRedirect(u))) {
-      return oauthError(c, 400, 'invalid_redirect_uri', 'redirect_uris must be a non-empty list of https (or loopback http) URLs');
+    const redirectUris = allowedAgentRedirects((body as { redirect_uris?: unknown }).redirect_uris);
+    if (redirectUris.length === 0) {
+      return oauthError(c, 400, 'invalid_redirect_uri', 'redirect_uris must include a supported AI assistant callback');
     }
     const clientName = (body as { client_name?: unknown }).client_name;
     c.header('Cache-Control', 'no-store');
@@ -91,6 +99,7 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
     if (q.client_id !== cfg.clientId) return oauthError(c, 400, 'invalid_client', 'Unknown client_id');
     if (q.response_type !== 'code') return oauthError(c, 400, 'unsupported_response_type', 'Only response_type=code is supported');
     if (q.redirect_uri === undefined || q.redirect_uri === '') return oauthError(c, 400, 'invalid_request', 'redirect_uri is required');
+    if (!isAllowedAgentRedirect(q.redirect_uri)) return oauthError(c, 400, 'invalid_request', 'redirect_uri is not a supported AI assistant callback');
     if (q.code_challenge === undefined || q.code_challenge === '' || q.code_challenge_method !== 'S256') {
       return oauthError(c, 400, 'invalid_request', 'PKCE with code_challenge_method=S256 is required');
     }
@@ -98,12 +107,21 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
     const target = new URL(`${cfg.cognitoDomain}/oauth2/authorize`);
     target.searchParams.set('response_type', 'code');
     target.searchParams.set('client_id', cfg.clientId);
-    target.searchParams.set('redirect_uri', q.redirect_uri);
+    target.searchParams.set('redirect_uri', mcpCallbackUrl(cfg));
     target.searchParams.set('scope', SCOPES.join(' '));
     target.searchParams.set('code_challenge', q.code_challenge);
     target.searchParams.set('code_challenge_method', 'S256');
-    if (q.state !== undefined) target.searchParams.set('state', q.state);
+    target.searchParams.set('state', packAgentState(q.redirect_uri, q.state));
     return c.redirect(target.toString(), 302);
+  });
+
+  app.get('/oauth/callback', (c) => {
+    const cfg = config(c);
+    if (cfg instanceof Response) return cfg;
+    const q = c.req.query();
+    const agent = q.state === undefined ? null : unpackAgentState(q.state);
+    if (agent === null) return oauthError(c, 400, 'invalid_request', 'Unknown sign-in state');
+    return c.redirect(agentCallbackUrl(agent, q, cfg.apiOrigin), 302);
   });
 
   app.post('/oauth/token', async (c) => {
@@ -127,6 +145,8 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
         if (value === undefined || value === '') return oauthError(c, 400, 'invalid_request', `${key} is required`);
         upstream.set(key, value);
       }
+      if (!isAllowedAgentRedirect(form.redirect_uri ?? '')) return oauthError(c, 400, 'invalid_grant', 'redirect_uri is not a supported AI assistant callback');
+      upstream.set('redirect_uri', mcpCallbackUrl(cfg));
       upstream.set('grant_type', 'authorization_code');
     } else if (form.grant_type === 'refresh_token') {
       const refreshToken = form.refresh_token;
@@ -161,15 +181,4 @@ export function registerOAuthRoutes(app: Hono<any>, fetchImpl: FetchLike = fetch
       scope: SCOPES.join(' '),
     });
   });
-}
-
-function isAllowedRedirect(uri: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(uri);
-  } catch {
-    return false;
-  }
-  if (url.protocol === 'https:') return true;
-  return url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
 }

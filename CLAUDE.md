@@ -89,6 +89,15 @@ to pick up a new version, change the URL in `app/package.json` to the new
 `auth-v<version>` release and run `npm install`. The screen's colors come
 from the theme tokens, mapped onto its `--cba-*` variables in `styles.css`.
 
+## AI assistant connector
+
+The profile page's "Use Household Manager from your AI assistant" panel is
+`AgentConnectPanel` from `@chrisbridewell/agent-connect`, installed from an
+`agent-connect-v<version>` release in both `app` and `api`. Setup steps and
+the OAuth redirect allow-list live in that package, so a new assistant is
+added there, not here. `api/src/mcp/oauth.ts` sends every sign-in through
+Cognito to the API's `/oauth/callback`, which forwards it to the assistant.
+
 ## Throttling
 
 The HTTP API stage throttles every route to 20 requests a second (burst 40),
@@ -214,7 +223,7 @@ Cognito user. The shared side lives in `chrisbridewell-infrastructure`
   saying nothing was removed from the sign-in. The API role may invoke only
   that function (`main-stack.ts`). The API Lambda's timeout is 29 seconds so
   it outlasts the deletion Lambda's 25. The route has its own throttle in
-  `ROUTE_THROTTLES` (1 a second, burst 2). The Claude connector has no
+  `ROUTE_THROTTLES` (1 a second, burst 2). The MCP connector has no
   deletion tool, and must not get one.
 - **Purge Lambda.** `household-manager-account-purge`
   (`infrastructure/lib/constructs/account-purge.ts`, handler
