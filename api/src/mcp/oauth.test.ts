@@ -1,3 +1,4 @@
+import { packAgentState } from '@chrisbridewell/agent-connect/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import type { FetchLike } from './oauth.js';
@@ -96,11 +97,11 @@ describe('/oauth/authorize', () => {
     expect(Object.fromEntries(location.searchParams)).toEqual({
       response_type: 'code',
       client_id: 'mcp-client',
-      redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
+      redirect_uri: 'https://api.example.test/oauth/callback',
       scope: 'openid email profile',
       code_challenge: 'challenge',
       code_challenge_method: 'S256',
-      state: 'xyz',
+      state: packAgentState('https://claude.ai/api/mcp/auth_callback', 'xyz'),
     });
   });
 
@@ -143,7 +144,7 @@ describe('/oauth/token', () => {
       client_id: 'mcp-client',
       grant_type: 'authorization_code',
       code: 'the-code',
-      redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
+      redirect_uri: 'https://api.example.test/oauth/callback',
       code_verifier: 'verifier',
     });
   });

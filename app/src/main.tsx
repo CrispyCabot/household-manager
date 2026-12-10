@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
+import '@chrisbridewell/agent-connect/styles.css';
 import '@chrisbridewell/auth/styles.css';
 import './styles.css';
 import { DeleteAccountRoute } from './account/DeleteAccountRoute.js';

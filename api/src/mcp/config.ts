@@ -18,7 +18,7 @@ export function mcpConfig(): McpConfig {
     .filter(([, v]) => v === '')
     .map(([k]) => k);
   if (missing.length > 0) {
-    throw new McpNotConfiguredError(`Claude connector is not configured: missing ${missing.join(', ')}`);
+    throw new McpNotConfiguredError(`MCP connector is not configured: missing ${missing.join(', ')}`);
   }
   return { apiOrigin: stripSlash(apiOrigin), cognitoDomain: stripSlash(cognitoDomain), clientId };
 }
@@ -29,6 +29,10 @@ function stripSlash(url: string): string {
 
 export function mcpResourceUrl(config: McpConfig): string {
   return `${config.apiOrigin}/mcp`;
+}
+
+export function mcpCallbackUrl(config: McpConfig): string {
+  return `${config.apiOrigin}/oauth/callback`;
 }
 
 export function protectedResourceMetadataUrl(config: McpConfig): string {

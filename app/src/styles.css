@@ -267,7 +267,8 @@ svg {
   text-decoration: none;
 }
 
-.cba-root {
+.cba-root,
+.agc-root {
   --cba-accent: var(--accent);
   --cba-accent-ink: var(--accent-ink);
   --cba-surface: var(--surface);
@@ -279,6 +280,10 @@ svg {
   --cba-danger-ink: var(--danger-soft);
   --cba-radius: var(--radius);
   --cba-font: var(--font-body);
+}
+
+.agent-connect {
+  margin-top: 32px;
 }
 
 .danger-zone {
