@@ -3,6 +3,7 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { type AuthedEnv, createAuthMiddleware, principalVerifier, type PrincipalVerifier } from './auth.js';
 import { errorHandler, notFound } from './errors.js';
+import { requestBodyLimit } from './requestBodyLimit.js';
 import { requireMembership } from './middleware/household.js';
 import { isMember } from './db/households.js';
 import { type MeDb, defaultMeDb, registerMeRoutes } from './routes/me.js';
@@ -73,6 +74,7 @@ export function createApp(deps: AppDeps = {}): OpenAPIHono<AuthedEnv> {
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Authorization', 'Content-Type'],
   }));
+  app.use('*', requestBodyLimit);
 
   app.get('/health', (c) => c.json({ status: 'ok' }));
 

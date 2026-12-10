@@ -107,6 +107,14 @@ for the reminder Lambda (`REMINDER_RESERVED_CONCURRENCY` in
 the hourly sweep would otherwise be throttled. The account kill switch in
 `chrisbridewell-infrastructure` sets both to 0 when it trips and restores them.
 
+Request bodies over 512 KB get 413 `payload_too_large`
+(`MAX_REQUEST_BODY_BYTES` in `api/src/requestBodyLimit.ts`), sized so the
+largest text board document that fits in one DynamoDB item still saves. The
+table and its `GSI1` index are capped at 1,000 read and 500 write request units
+a second (`TABLE_MAX_READ_REQUEST_UNITS` and `TABLE_MAX_WRITE_REQUEST_UNITS` in
+`infrastructure/lib/constructs/data.ts`); DynamoDB throttles anything above
+that instead of billing it.
+
 ## Checks
 
 - `npm run typecheck` — whole repo.
