@@ -96,7 +96,7 @@ describe('sendPush', () => {
     const sent = JSON.parse(String(init.body)).message;
     expect(sent.notification).toBeUndefined();
     expect(sent.android).toEqual({ priority: 'high' });
-    expect(sent.data).toEqual({ title: 'Take out trash', body: 'Due Jan 1', path: '/', householdId: 'hh-1', boardId: 'brd-1', taskId: 'tsk-1' });
+    expect(sent.data).toEqual({ title: 'Take out trash', body: 'Due Jan 1', path: '/', householdId: 'hh-1', boardId: 'brd-1', taskId: 'tsk-1', pushToken: 'phone' });
   });
 
   it('reports a token Firebase no longer knows as stale', async () => {

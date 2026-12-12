@@ -72,12 +72,15 @@ async function fetchAccessToken(account: ServiceAccount): Promise<string> {
   return accessToken.value;
 }
 
-/** Phones that draw reminders themselves get a data-only message, since Android shows any `notification` message on its own, without buttons. */
+/**
+ * Phones that draw reminders themselves get a data-only message, since Android shows any `notification` message on its own, without buttons.
+ * `pushToken` is the token on file, which Mark complete sends back as its phone credential.
+ */
 function firebaseMessage(target: PushTarget, message: PushMessage) {
   if (target.actionButtons) {
     return {
       token: target.token,
-      data: { title: message.title, body: message.body, path: message.path, ...message.task },
+      data: { title: message.title, body: message.body, path: message.path, ...message.task, ...(message.task ? { pushToken: target.token } : {}) },
       android: { priority: 'high' },
     };
   }

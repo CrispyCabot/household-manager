@@ -8,5 +8,7 @@
     <string name="reminder_mark_complete">Mark complete</string>
     <string name="reminder_snooze">Snooze</string>
     <string name="reminder_dismiss">Dismiss</string>
-    <string name="reminder_complete_failed">Couldn\'t mark that task complete. Try again from the app.</string>
+    <string name="reminder_completing">Marking complete…</string>
+    <string name="reminder_complete_failed_title">Couldn\'t mark it complete</string>
+    <string name="reminder_complete_failed">%1$s is still open. Tap to open it and mark it complete in the app.</string>
 </resources>
