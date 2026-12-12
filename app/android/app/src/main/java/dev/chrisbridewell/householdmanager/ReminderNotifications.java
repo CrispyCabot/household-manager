@@ -1,6 +1,7 @@
 package dev.chrisbridewell.householdmanager;
 
 import android.Manifest;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -12,6 +13,7 @@ import android.media.RingtoneManager;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Draws reminders itself (rather than letting Firebase) so a reminder about one task can carry Mark complete, Snooze and Dismiss. */
@@ -49,12 +51,7 @@ final class ReminderNotifications {
     }
 
     static void show(Context context, String messageId, Map<String, String> data) {
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return;
-        }
+        if (!canNotify(context)) return;
         createChannel(context);
 
         String taskId = data.get("taskId");
@@ -82,6 +79,47 @@ final class ReminderNotifications {
         NotificationManagerCompat.from(context).notify(id, notification.build());
     }
 
+    static Notification completing(Context context, String title) {
+        return new NotificationCompat.Builder(context, context.getString(R.string.reminder_channel_id))
+            .setSmallIcon(R.drawable.ic_stat_task)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.reminder_completing))
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(0, 0, true)
+            .build();
+    }
+
+    static void showCompleting(Context context, int id, String title) {
+        if (canNotify(context)) NotificationManagerCompat.from(context).notify(id, completing(context, title));
+    }
+
+    /** Replaces the reminder with one that opens the task, so the person can finish it in the app. */
+    static void showCompleteFailed(Context context, int id, Map<String, Object> input) {
+        if (!canNotify(context)) return;
+        Map<String, String> data = new HashMap<>();
+        for (Map.Entry<String, Object> entry : input.entrySet()) {
+            if (entry.getValue() instanceof String) data.put(entry.getKey(), (String) entry.getValue());
+        }
+        Notification notification = new NotificationCompat.Builder(context, context.getString(R.string.reminder_channel_id))
+            .setSmallIcon(R.drawable.ic_stat_task)
+            .setContentTitle(context.getString(R.string.reminder_complete_failed_title))
+            .setContentText(data.get("title"))
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(context.getString(R.string.reminder_complete_failed, data.get("title"))))
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setContentIntent(openApp(context, id, null, data, null))
+            .build();
+        NotificationManagerCompat.from(context).notify(id, notification);
+    }
+
+    private static boolean canNotify(Context context) {
+        return (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        );
+    }
+
     static void cancel(Context context, int id) {
         NotificationManagerCompat.from(context).cancel(id);
     }
@@ -98,12 +136,8 @@ final class ReminderNotifications {
     }
 
     private static PendingIntent act(Context context, int id, String action, Map<String, String> data) {
-        Intent intent = new Intent(context, ReminderActionReceiver.class)
-            .setAction(action)
-            .putExtra(EXTRA_NOTIFICATION_ID, id)
-            .putExtra("householdId", data.get("householdId"))
-            .putExtra("boardId", data.get("boardId"))
-            .putExtra("taskId", data.get("taskId"));
+        Intent intent = new Intent(context, ReminderActionReceiver.class).setAction(action).putExtra(EXTRA_NOTIFICATION_ID, id);
+        for (String key : ReminderCompleteWorker.TASK_KEYS) intent.putExtra(key, data.get(key));
         return PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }

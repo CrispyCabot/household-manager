@@ -47,9 +47,16 @@ Usually that's automatic, since they share `app/src`. What needs care:
   must hold an Android client with that package name, or the APK build fails.
 - Phones registered with `actionButtons` get data-only messages and draw the
   reminder themselves (`ReminderNotifications.java`), with Mark complete,
-  Snooze and Dismiss. Mark complete calls the task route with a phone
-  credential (`api/src/phoneCredential.ts`), which gets device-level access
-  only. Snooze opens the task's page with its snooze picker (`?snooze=1`).
+  Snooze and Dismiss. Mark complete swaps the reminder for a silent
+  "Marking complete…" notification and hands the call to
+  `ReminderCompleteWorker` (WorkManager, expedited, needs network), because a
+  broadcast receiver's own network call can fail or be cut off. The worker
+  calls the task route with a phone credential (`api/src/phoneCredential.ts`),
+  which gets device-level access only. It signs with the push token the
+  reminder was sent to (`pushToken` in the data message) and falls back to the
+  phone's current token, retries network errors and 5xx with backoff (6 tries),
+  and on a refusal or the last failure replaces the notification with one
+  that opens the task in the app. Snooze opens the task's page with its snooze picker (`?snooze=1`).
   Dismiss only clears that one notification; the app's own Dismiss is what
   turns a task's reminders off, and "Turn reminders back on" undoes it.
   Older APKs still get Firebase-drawn notifications.
