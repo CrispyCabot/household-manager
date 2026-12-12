@@ -47,6 +47,11 @@ android {
     }
 }
 
+// Firebase pulls in the empty 9999.0 listenablefuture placeholder, which hides the type WorkManager's Worker extends.
+configurations.all {
+    resolutionStrategy.force 'com.google.guava:listenablefuture:1.0'
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
@@ -61,7 +66,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
     implementation "androidx.work:work-runtime:$workRuntimeVersion"
-    implementation "androidx.concurrent:concurrent-futures:1.2.0"
+    implementation "com.google.guava:listenablefuture:1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
