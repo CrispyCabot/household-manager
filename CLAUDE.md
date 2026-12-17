@@ -271,3 +271,13 @@ Cognito user. The shared side lives in `chrisbridewell-infrastructure`
   CloudFront 403/404 fallback serves it like any other SPA path.
 - A new kind of data keyed by a person (their `sub` or email) must be added
   to the purge.
+
+## Analytics consent
+
+Google Analytics (through Firebase, see `docs/analytics.md`) is opt-in behind the
+consent banner from `@chrisbridewell/analytics`, rendered in `app/src/main.tsx`.
+`app/src/analytics.ts` follows the banner's choice: Firebase loads on the website
+only after Accept, the Android manifest keeps native collection off until then,
+and Decline turns collection off and clears the website's `_ga` cookies.
+Profile → Usage stats reopens the banner. Any new tracking goes through
+`logScreen`/`logEvent` there, which send nothing without consent.

@@ -1,4 +1,5 @@
 import { FirebaseAnalytics } from '@capacitor-firebase/analytics';
+import { clearAnalyticsCookies, getAnalyticsConsent, onAnalyticsConsentChange, type AnalyticsConsent } from '@chrisbridewell/analytics';
 import { isAndroidApp } from './native.js';
 
 const env = import.meta.env;
@@ -24,12 +25,6 @@ export interface AnalyticsEvents {
   checklist_item_checked: Record<string, never>;
 }
 
-const OPT_OUT_KEY = 'hhm.analyticsOff';
-
-export function analyticsOptedOut(): boolean {
-  return window.localStorage.getItem(OPT_OUT_KEY) === 'true';
-}
-
 let ready: Promise<void> | null = null;
 
 function init(): Promise<void> {
@@ -43,7 +38,12 @@ function init(): Promise<void> {
           analytics_storage: 'granted',
         });
         analytics.initializeAnalytics(app.initializeApp(webConfig), {
-          config: { send_page_view: false, page_location: `${window.location.origin}/` },
+          config: {
+            send_page_view: false,
+            page_location: `${window.location.origin}/`,
+            cookie_domain: 'none',
+            allow_google_signals: false,
+          },
         });
       });
   return ready;
@@ -59,20 +59,24 @@ function collect(enabled: boolean): void {
     .catch(report);
 }
 
-export function startAnalytics(): void {
-  if (!analyticsBuiltIn) return;
-  if (isAndroidApp || !analyticsOptedOut()) collect(!analyticsOptedOut());
+function apply(consent: AnalyticsConsent): void {
+  if (consent === 'granted') {
+    collect(true);
+    return;
+  }
+  if (isAndroidApp || ready !== null) collect(false);
+  if (!isAndroidApp) clearAnalyticsCookies();
 }
 
-export function setAnalyticsOptOut(off: boolean): void {
-  if (off) window.localStorage.setItem(OPT_OUT_KEY, 'true');
-  else window.localStorage.removeItem(OPT_OUT_KEY);
-  if (!analyticsBuiltIn || (off && !isAndroidApp && ready === null)) return;
-  collect(!off);
+/** Nothing is collected until the user accepts the consent banner. */
+export function startAnalytics(): void {
+  if (!analyticsBuiltIn) return;
+  apply(getAnalyticsConsent());
+  onAnalyticsConsentChange(apply);
 }
 
 function track(send: () => Promise<void>): void {
-  if (!analyticsBuiltIn || analyticsOptedOut()) return;
+  if (!analyticsBuiltIn || getAnalyticsConsent() !== 'granted') return;
   void init().then(send).catch(report);
 }
 

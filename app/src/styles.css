@@ -268,7 +268,8 @@ svg {
 }
 
 .cba-root,
-.agc-root {
+.agc-root,
+.cbc-banner {
   --cba-accent: var(--accent);
   --cba-accent-ink: var(--accent-ink);
   --cba-surface: var(--surface);

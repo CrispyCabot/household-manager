@@ -17,7 +17,7 @@ export function PrivacyPage() {
       </p>
       <h1>Privacy policy</h1>
       <p className="notice" style={{ padding: 0, textAlign: 'left' }}>
-        Last updated December 3, 2026.
+        Last updated December 17, 2026.
       </p>
 
       <h2>What this is</h2>
@@ -56,10 +56,14 @@ export function PrivacyPage() {
           and complete/check off items — nothing more.
         </li>
         <li>
-          <strong>Usage stats.</strong> Google Analytics (through Firebase) records which screens are opened
-          and when things like a task or checklist item get done, so we can see which parts of the app are
-          used. It never receives your name, email address, or anything you type into a board. Turn it off
-          for a browser or phone any time in Settings → Usage stats.
+          <strong>Usage stats, only if you accept them.</strong> When you first open the app on a browser or
+          phone, a banner asks whether to allow Google Analytics (through Firebase). Nothing is collected and
+          no analytics cookie is set unless you press Accept. If you do, it records which screens are opened
+          and when things like a task or checklist item get done, along with device and browser type and an
+          approximate location, so we can see which parts of the app are used. It never receives your name,
+          email address, or anything you type into a board. The website sets <code>_ga</code> cookies that
+          last up to two years, and Google keeps the data for up to 14 months. Change your choice any time in
+          Profile → Usage stats.
         </li>
       </ul>
 

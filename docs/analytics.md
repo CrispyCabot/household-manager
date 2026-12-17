@@ -8,8 +8,18 @@ property, so you can compare them side by side (the `platform` dimension is
 `ANDROID` or `WEB`).
 
 Nothing personal is sent: no user id, email, names, task titles or item text.
-Ad features are off (no advertising id, no ad personalization). Anyone can turn
-it off per browser or phone under **Settings → Usage stats**.
+Ad features and Google signals are off (no advertising id, no ad
+personalization).
+
+It is opt-in. The consent banner from `@chrisbridewell/analytics`
+(chrisbridewell-infrastructure `packages/analytics`) asks on each browser or
+phone, and nothing is collected until the user presses Accept: the website
+loads Firebase only then, and the Android manifest sets
+`firebase_analytics_collection_enabled` to false so the native SDK waits too.
+Declining turns collection off and, on the website, deletes the `_ga` cookies.
+**Profile → Usage stats → Change analytics choice** reopens the banner. The
+web cookies are host-only (`cookie_domain: 'none'`), so they are never shared
+with the other chrisbridewell.dev apps.
 
 ## One-time setup
 

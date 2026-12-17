@@ -1,12 +1,12 @@
 import { AgentConnectPanel } from '@chrisbridewell/agent-connect';
+import { ConsentSettingsButton } from '@chrisbridewell/analytics';
 import { DeleteAccountPanel } from '@chrisbridewell/auth';
 import { formatTimeOfDay, notifiesByApp } from '@hhm/shared';
 import type { Clock, NotificationChannel, QuietHours, Theme } from '@hhm/shared';
-import { useState } from 'react';
 import { AccountDataSummary } from '../account/AccountDataSummary.js';
 import { deleteAccount } from '../account/deleteAccount.js';
 import { getConfig } from '../config.js';
-import { analyticsBuiltIn, analyticsOptedOut, setAnalyticsOptOut } from '../analytics.js';
+import { analyticsBuiltIn } from '../analytics.js';
 import { useMe, useUpdateClock, useUpdateNotifyVia, useUpdateProfileTheme, useUpdateQuietHours } from '../api/queries.js';
 import { useAuth } from '../auth/AuthProvider.js';
 import { ThemeEditor } from '../components/ThemeEditor.js';
@@ -153,28 +153,14 @@ function QuietHoursSection({ quietHours, clock }: { quietHours: QuietHours; cloc
 }
 
 function UsageStatsSection() {
-  const [sharing, setSharing] = useState(() => !analyticsOptedOut());
-
   return (
     <>
       <h2>Usage stats</h2>
-      <label className="usage-stats-toggle toggle-switch">
-        <input
-          type="checkbox"
-          checked={sharing}
-          onChange={(e) => {
-            setSharing(e.target.checked);
-            setAnalyticsOptOut(!e.target.checked);
-          }}
-        />
-        <span className="toggle-switch__track">
-          <span className="toggle-switch__thumb" />
-        </span>
-        Share anonymous usage stats from this {isAndroidApp ? 'phone' : 'browser'}
-      </label>
       <p className="notice" style={{ padding: 0, textAlign: 'left' }}>
-        Which screens get used and how often things like tasks get done. Never names, emails or what you write.
+        Google Analytics only runs on this {isAndroidApp ? 'phone' : 'browser'} if you accept it. It sees which screens get used
+        and how often things like tasks get done, never names, emails or what you write.
       </p>
+      <ConsentSettingsButton className="btn-secondary" label="Change analytics choice" />
     </>
   );
 }

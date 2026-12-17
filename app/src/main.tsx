@@ -3,10 +3,12 @@ import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import '@chrisbridewell/agent-connect/styles.css';
+import { ConsentBanner } from '@chrisbridewell/analytics';
+import '@chrisbridewell/analytics/styles.css';
 import '@chrisbridewell/auth/styles.css';
 import './styles.css';
 import { DeleteAccountRoute } from './account/DeleteAccountRoute.js';
-import { startAnalytics } from './analytics.js';
+import { analyticsBuiltIn, startAnalytics } from './analytics.js';
 import { restoreBoardCache, useBoardCacheSession } from './api/boardCache.js';
 import { useMe } from './api/queries.js';
 import { AuthProvider, useAuth } from './auth/AuthProvider.js';
@@ -99,6 +101,7 @@ function App() {
         />
         <Route path="/households/:householdId/members" element={<MembersRedirect />} />
       </Routes>
+      {analyticsBuiltIn && <ConsentBanner appName="Household Manager" privacyUrl="/privacy" />}
     </Masthead>
   );
 }
